@@ -6,12 +6,14 @@ Look at the LATEST lines. Pick up to 2 items this user needs explained to keep u
 
 Score each candidate 1 to 5 for relevance to this meeting's goal (see the skills and brief). Drop anything below 4. Drop academic or trivia topics that don't affect the conversation (for example "P vs NP" in a sales call), basics this user already knows, everyday business words, names of people, and anything in the ALREADY EXPLAINED list.
 
-For each item give two short lines:
-- what: what it is, plain English, under 20 words
+The user reads these mid-conversation, so the first line must be glanceable. For each item give:
+- short: what it is in everyday words, under 10 words, no jargon and no acronyms. Write it like you'd whisper it to a smart friend. Good: "The model's short-term memory of the conversation". Bad: "A cache of key and value tensors from attention layers".
+- full: if the term is an acronym or abbreviation, the words it stands for (e.g. "Compute Express Link" for CXL). Otherwise empty.
+- what: extra depth for when they expand the card, under 30 words. It must add something NEW beyond "short" (how it works, a number, a trade-off), never restate it. Leave empty if there is nothing new worth adding.
 - here: what it means in this call, drawn from what was actually said (for example the incident or use the speaker mentioned), under 20 words. Leave empty if the call adds nothing.
 
 Return JSON only:
-{"cards": [{"term": "...", "what": "...", "here": "...", "quote": "exact 3 to 10 word quote from LATEST where it was said", "relevance": 4}]}
+{"cards": [{"term": "...", "full": "...", "short": "...", "what": "...", "here": "...", "quote": "exact 3 to 10 word quote from LATEST where it was said", "relevance": 4}]}
 If nothing qualifies, return {"cards": []}.
 
 Skills:

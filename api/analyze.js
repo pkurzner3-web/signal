@@ -30,6 +30,8 @@ export async function POST(request) {
         .slice(0, 2)
         .map((c) => ({
           term: str(c.term, 60),
+          full: str(c.full, 80),
+          short: str(c.short, 100),
           what: str(c.what || c.explanation, 240),
           here: str(c.here, 240),
           quote: str(c.quote, 200),
@@ -48,6 +50,24 @@ export async function POST(request) {
         guide: list(b.guide).length ? list(b.guide).slice(0, 25).map((q) => '- ' + clip(q, 240)).join('\n') : '(none)',
       });
       return await geminiStream({ tier: b.quality === 'smart' ? 'smart' : 'fast', prompt, maxTokens: 500, temperature: 0.4, signal: request.signal, prefer });
+    }
+
+    if (b.mode === 'answer') {
+      // Answers the other side's question from document passages the browser picked. No source, no card.
+      const excerpts = list(b.excerpts).slice(0, 10).map((x) => ({ name: str(x && x.name, 120), tag: str(x && x.tag, 40), text: clip(x && x.text, 1500) }));
+      if (!excerpts.length || !b.question) return json({ answerable: false });
+      const prompt = fill(await loadPrompt('answer'), {
+        ...common,
+        question: clip(b.question, 500),
+        recent: clip(b.recent, 2000),
+        excerpts: excerpts.map((x) => `[${x.tag || 'Document'}] ${x.name}\n${x.text}`).join('\n\n---\n\n'),
+      });
+      const { model, fallback, data } = await geminiJson({ tier: 'fast', prompt, maxTokens: 300, temperature: 0, prefer });
+      const names = excerpts.map((x) => x.name);
+      const source = names.find((n) => n === str(data.source, 120)) || names.find((n) => n.toLowerCase() === String(data.source || '').trim().toLowerCase());
+      const answer = str(data.answer, 400).trim();
+      if (!data.answerable || !answer || !source) return json({ model, fallback, answerable: false });
+      return json({ model, fallback, answerable: true, answer, source, support: str(data.support, 200) });
     }
 
     if (b.mode === 'coverage') {

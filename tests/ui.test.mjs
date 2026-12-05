@@ -50,19 +50,60 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     assert.equal(await page.$eval('.turn .who', (e) => e.textContent), 'You');
 
     // Questions arrive despite two forced 429s
-    await page.waitForFunction(() => document.querySelectorAll('#questions .q').length === 3 && !document.getElementById('questions').classList.contains('streaming') && !document.getElementById('qState').textContent, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelectorAll('.ask-block .q').length === 3 && !document.getElementById('questions').classList.contains('streaming') && !document.getElementById('qState').textContent, null, { timeout: 15000 });
     const retried = await page.evaluate(() => window.__signal.S.stats.retries);
     assert.ok(retried >= 2, 'retried after 429');
-    assert.equal(await page.$eval('#status', (e) => e.textContent), 'Using backup model');
+    assert.ok(await page.evaluate(() => window.__signal.S.stats.fallbacks > 0), 'backup model counted');
+    assert.notEqual(await page.$eval('#status', (e) => e.textContent), 'Using backup model', 'backup model notice stays in debug info');
+    // Next move: the best question pinned with an Ask tag; the other two listed under "Or ask"
+    assert.equal(await page.$eval('#nextMove .pill', (e) => e.textContent), 'Ask');
+    assert.equal(await page.$$eval('#questions .q', (els) => els.length), 2);
+    assert.equal(await page.$eval('#altLabel', (e) => e.textContent), 'Or ask');
+    assert.ok(await page.$('#nextMove .q.is-new'), 'new question has a New dot');
 
     // Trace a question back to the transcript
-    await page.click('#questions .q .qtext >> nth=0');
+    await page.click('#nextMove .qtext');
     assert.match(await page.$eval('mark', (e) => e.textContent), /evaluating CXL memory pooling/i);
 
     // Concept card from the call, tagged by source
-    await page.waitForSelector('.card .src');
-    const tags = await page.$$eval('.card .src', (els) => els.map((e) => e.textContent));
+    await page.waitForSelector('#feed .item.concept');
+    const tags = await page.$$eval('#feed .concept .src', (els) => els.map((e) => e.textContent));
     assert.ok(tags.includes('From call') || tags.includes('From docs'));
+    // Collapsed concept: term with the acronym spelled out, a bold takeaway, and what it means here
+    const cxl = page.locator('#feed .concept', { hasText: 'CXL' });
+    assert.equal(await cxl.locator('.term-name').textContent(), 'CXL (Compute Express Link)');
+    assert.equal(await cxl.locator('.item-main').textContent(), 'Lets servers share one pool of memory');
+    assert.match(await cxl.locator('> .here').textContent(), /^Here: They are evaluating it/);
+    assert.equal(await cxl.locator('.item-more').isHidden(), true, 'source and extra detail stay folded');
+    // Expanded: the longer text is skipped because it repeats the takeaway; source and I know this appear
+    await cxl.locator('.chev').click();
+    const open = page.locator('#feed .concept', { hasText: 'CXL' });
+    assert.equal(await open.locator('.item-more .exp').count(), 0, 'no repeated explanation');
+    assert.equal(await open.locator('.item-more .src').textContent(), 'From call');
+    // Ask next sits above the feed
+    assert.ok(await page.evaluate(() => document.getElementById('questions').compareDocumentPosition(document.getElementById('feed')) & Node.DOCUMENT_POSITION_FOLLOWING));
+
+    // The prospect asks something the documents cover: an answer card with its source file
+    await page.evaluate(() => {
+      const s = window.__signal;
+      const text = 'Does the product in your one-pager support HBM?';
+      s.onTurn('file', { turn_order: 5, transcript: text, end_of_turn: true, words: text.split(' ').map((x, i) => ({ text: x, speaker: 'B', start: 15000 + i * 300, end: 15000 + i * 300 + 250 })) });
+    });
+    // ...pinned as the next move, above the questions, until You reply
+    await page.waitForSelector('#nextMove .item.answer .ans', { timeout: 8000 });
+    assert.equal(await page.$eval('#nextMove .answer .pill', (e) => e.textContent), 'Answer');
+    assert.match(await page.$eval('#nextMove .answer .src', (e) => e.textContent), /Source: one-pager\.txt/);
+    assert.equal(await page.$eval('#altLabel', (e) => e.textContent), 'Then ask');
+    assert.equal(await page.$$eval('#questions .q', (els) => els.length), 3, 'all three questions wait underneath');
+    assert.equal(await page.$('#feed .answer'), null, 'not repeated in the feed while pinned');
+    await page.evaluate(() => {
+      const s = window.__signal;
+      const text = 'Yes, it is built around HBM, and I can send the spec sheet.';
+      s.onTurn('file', { turn_order: 6, transcript: text, end_of_turn: true, words: text.split(' ').map((x, i) => ({ text: x, speaker: 'A', start: 30000 + i * 300, end: 30000 + i * 300 + 250 })) });
+    });
+    assert.equal(await page.$eval('#nextMove .pill', (e) => e.textContent), 'Ask', 'after You reply, the next question takes the pinned cell');
+    assert.ok(await page.$('#feed .item.answer'), 'the answer moves down to the feed');
+    assert.ok(calls.some((c) => c.mode === 'answer'), 'answer request sent');
 
     // You ask a guide question and the first suggested question
     await page.evaluate(() => {
@@ -81,6 +122,7 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     // Export contains the essentials
     const exp = await page.evaluate(() => window.__signal.exportSession());
     assert.ok(exp.transcript.length >= 3 && exp.questionsShown.length >= 3 && exp.recap);
+    assert.equal(exp.docAnswers.length, 1, 'answers are in the export');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

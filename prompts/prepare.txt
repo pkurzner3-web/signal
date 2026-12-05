@@ -11,7 +11,9 @@ Return JSON with exactly these keys:
     {
       "term": "The technical term as it is usually said out loud, e.g. HBM",
       "aliases": ["other ways it may be said or transcribed, e.g. high bandwidth memory"],
-      "explanation": "Plain English, under 25 words, pitched at the audience above.",
+      "full": "If the term is an acronym, the words it stands for, e.g. High Bandwidth Memory. Otherwise empty.",
+      "short": "Glanceable plain English a seller can read mid-sentence: under 10 words, no jargon, no acronyms, e.g. 'Fast memory stacked right next to the GPU'.",
+      "explanation": "Extra depth for later, under 30 words: something NEW beyond short (how it works, a number, a trade-off). Never restate short.",
       "why_it_matters": "Under 15 words: why it matters in this meeting."
     }
   ]

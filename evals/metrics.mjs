@@ -53,7 +53,8 @@ export function momentCoverage(session, moments, windowMs = 15000, offsetMs = 0)
   if (!moments || !moments.length) return { coverage: null, medianSeconds: null, detail: [] };
   const shown = []
     .concat((session.questionsShown || []).map((q) => ({ at: q.at, text: [q.q, q.why].join(' ') })))
-    .concat((session.cards || []).map((c) => ({ at: c.at, text: [c.term, c.what, c.here].join(' ') })));
+    .concat((session.cards || []).map((c) => ({ at: c.at, text: [c.term, c.what, c.here].join(' ') })))
+    .concat((session.docAnswers || []).map((a) => ({ at: a.at, text: [a.question, a.answer].join(' ') })));
   const detail = moments.map((m) => {
     const t0 = m.time - offsetMs; // app times count from when streaming began, offsetMs into the file
     const hit = shown

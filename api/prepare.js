@@ -36,6 +36,8 @@ export async function POST(request) {
       .map((g) => ({
         term: String(g.term).slice(0, 60),
         aliases: (Array.isArray(g.aliases) ? g.aliases : []).map(String).slice(0, 6),
+        full: String(g.full || '').slice(0, 80),
+        short: String(g.short || '').slice(0, 100),
         explanation: String(g.explanation).slice(0, 300),
         why: String(g.why_it_matters || g.why || '').slice(0, 200),
       }));

@@ -22,12 +22,13 @@ export function start(port = 4322) {
       if (u.pathname === '/api/prepare') return j({ model: 'm', otherBrief: 'Acme runs AI clusters.', ourBrief: 'We sell memory.', checklist: ['How do you measure success today?', 'Who approves new vendors?'], glossary: [{ term: 'HBM', aliases: ['high bandwidth memory'], explanation: 'Stacked memory next to the GPU.', why: 'Core to our product.' }] });
       if (u.pathname === '/api/analyze') {
         if (failLeft > 0) { failLeft--; return j({ error: 'Gemini is busy' }, 429); }
-        if (b.mode === 'concepts') return setTimeout(() => j({ fallback: false, cards: [{ term: 'CXL', what: 'A link that lets servers share memory.', here: 'They are evaluating it to cut inference cost.', quote: 'evaluating CXL memory pooling' }] }), 200);
+        if (b.mode === 'concepts') return setTimeout(() => j({ fallback: false, cards: [{ term: 'CXL', full: 'Compute Express Link', short: 'Lets servers share one pool of memory', what: 'A link that lets servers share memory.', here: 'They are evaluating it to cut inference cost.', quote: 'evaluating CXL memory pooling' }] }), 200);
         if (b.mode === 'questions') {
           res.writeHead(200, { 'content-type': 'text/plain', 'x-fallback': '1' });
           const t = '1. What would CXL pooling need to prove in a pilot? :: They named CXL pooling; probe criteria :: "evaluating CXL memory pooling" :: 5\n2. How is memory bandwidth limiting you today? :: They called bandwidth the bottleneck :: "memory bandwidth is the bottleneck" :: 4\n3. Who else weighs in on hardware choices? :: No decision maker named yet :: "across three regions" :: 3\n';
           let i = 0; const iv = setInterval(() => { res.write(t.slice(i, i + 20)); i += 20; if (i >= t.length) { clearInterval(iv); res.end(); } }, 40); return;
         }
+        if (b.mode === 'answer') return setTimeout(() => j(/HBM/i.test(b.question) && b.excerpts.length ? { answerable: true, answer: 'Yes. Our product is built around HBM.', source: b.excerpts[0].name, support: 'product one-pager about HBM' } : { answerable: false }), 150);
         if (b.mode === 'coverage') return j({ covered: /measure success/i.test(b.said) ? ['g1'] : /pilot/i.test(b.said) ? b.items.filter((x) => String(x.id).startsWith('q')).slice(0, 1).map((x) => x.id) : [] });
         if (b.mode === 'notes') return j({ summary: 'Acme scales inference.', notes: { 'Pain points': ['Memory bandwidth limits long context'], 'Current tools and competitors': ['Evaluating CXL pooling'] }, signals: [{ type: 'competitor', label: 'CXL pooling', quote: 'evaluating CXL memory pooling' }] });
         if (b.mode === 'recap') return j({ recap: 'Summary\nAcme is scaling inference.\nPain points\n- Memory bandwidth\nOpen questions\n- Decision maker' });

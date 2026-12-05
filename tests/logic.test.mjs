@@ -65,3 +65,26 @@ test('percentile and clock helpers', () => {
   assert.equal(L.percentile([100, 200, 300, 400], 95), 400);
   assert.equal(L.formatClock(75000), '1:15');
 });
+
+test('findQuestion picks the last real question and skips statements', () => {
+  assert.equal(L.findQuestion('We run vLLM today. Does your appliance work with vLLM?'), 'Does your appliance work with vLLM?');
+  assert.equal(L.findQuestion('We run about four hundred H100s. Latency spikes on long context.'), '');
+  assert.equal(L.findQuestion('Right?'), '', 'too short to be a real question');
+  assert.equal(L.findQuestion('so we looked at pooling last year'), '', 'unpunctuated text needs a question opener');
+  assert.equal(L.findQuestion('How much latency does pooling add'), 'How much latency does pooling add');
+});
+
+test('chunkDocs and rankChunks find the passage that answers a question', () => {
+  const docs = [
+    { name: 'one-pager.md', tag: 'team', text: '# Product\n\nLumora Pool shares memory over CXL.\n\n- Works with vLLM and TensorRT-LLM KV-cache offload\n- Adds roughly 200 to 300 nanoseconds of latency\n\nPricing: annual subscription per rack.' },
+    { name: 'battlecard.md', tag: 'team', text: 'Vantage Fabric is software-only memory tiering over RDMA.' },
+  ];
+  const chunks = L.chunkDocs(docs, 60);
+  assert.ok(chunks.length >= 3, 'splits into passages');
+  assert.ok(chunks.every((c) => c.name && c.text), 'every passage keeps its file name');
+  const top = L.rankChunks(chunks, 'Does it work with vLLM?', 2);
+  assert.match(top[0].text, /vLLM/);
+  assert.equal(top[0].name, 'one-pager.md');
+  assert.match(L.rankChunks(chunks, 'How does it compare to Vantage Fabric?', 1)[0].name, /battlecard/);
+  assert.equal(L.rankChunks(chunks, 'How are you doing today?', 3).length, 0, 'small talk matches nothing');
+});

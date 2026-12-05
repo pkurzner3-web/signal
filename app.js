@@ -20,9 +20,14 @@
     minWordsForConcepts: 5,
     liveConceptWords: 18,                        // during a long answer, check for new terms every ~18 new words
     liveConceptGapMs: 4000,                      //   but no more often than every 4 s
-    visibleCards: 3,                             // concept cards shown before older ones fold away
+    visibleFeed: 4,                              // answers and concepts shown in the live feed before older ones fold away
     topMaxAgeMs: 45000,                          // the top question can be replaced after this long even without a better score
     maxAiPerMinute: 14,                          // request budget to stay under Gemini free-tier limits
+    answerPassages: 5,                           // document passages sent with each question the other side asks
+    answerChunkChars: 700,                       //   passage size in characters
+    answerMaxAgeMs: 30000,                       //   drop an answer that would arrive later than this (the delayed tier)
+    answerHoldMs: 45000,                         //   keep a fresh answer pinned as the next move until You reply, or this long
+    newForMs: 10000,                             // items show a small New dot for this long
   };
 
   const params = new URLSearchParams(location.search);
@@ -66,6 +71,8 @@
     signals: [],          // { type, label, lineId }
     recap: '',
     q: { ctl: null, lastAt: 0, timer: null, current: [], history: [], dismissed: [], inflight: false, seq: 0, changes: [], shown: [], feedback: [] },
+    answers: { list: [], busy: false, pending: null, asked: [] }, // answers to the other side's questions, from documents
+    chunks: null,
     cQueue: [],
     cBusy: false,
     cLastAt: 0,
@@ -86,8 +93,8 @@
   const els = {};
   ('lock lockForm passcode lockMsg app liveDot meetingType talkBar talkLabel talkYou status startBtn testLabel testFile askBtn docsBtn docCount ' +
    'contextMode qModel qGap debugToggle setupStatus logoutBtn stopBtn testAudio transcript transcriptEmpty sourceHint jumpLive questions qState ' +
-   'qHistoryWrap qHistory guideBlock guideDetails guideCount guideList notesDetails notesHint notes recapWrap copyRecap recap concepts ' +
-   'conceptHistoryWrap conceptHistoryCount conceptHistory debugBar latGrid modelInfo copyLog exportBtn drawer closeDrawer setupIntro skillList ' +
+   'nextMove altLabel feed feedState feedHistoryWrap feedHistoryCount feedHistory qHistoryWrap qHistory guideBlock guideDetails guideCount guideList notesDetails notesHint notes recapWrap copyRecap recap ' +
+   'debugBar latGrid modelInfo copyLog exportBtn drawer closeDrawer setupIntro skillList ' +
    'docHelp docTag docFiles docList prepareBtn prepareMsg otherBriefLabel otherBrief ourBriefLabel ourBrief checklistCount checklistText termCount termList')
     .split(' ').forEach((id) => { els[id] = $(id); });
 
@@ -183,7 +190,7 @@
           const fallback = opts.stream ? r.headers.get('x-fallback') === '1' : Boolean(data && data.fallback);
           if (fallback) {
             S.stats.fallbacks++;
-            setChip('backup', 'Using backup model', 'info', 60000);
+            if (S.debug) setChip('backup', 'Using backup model', 'info', 60000);
           } else {
             clearChip('backup');
           }
@@ -348,6 +355,13 @@
     return true;
   }
   function isYou(src, letter) { return src === 'you' || Boolean(letter && spk(src).role[letter] === 'you'); }
+  // 0 for You, then 1 to 4 for the other speakers in the order they first spoke.
+  function speakerColor(src, letter) {
+    if (isYou(src, letter)) return 0;
+    const s = spk(src);
+    const i = s.order.filter((l) => s.role[l] !== 'you').indexOf(letter);
+    return i >= 0 ? (i % 4) + 1 : 1;
+  }
   function canMapSpeakers(src) { return src !== 'you' && !S.sources.you; }
   function speakerName(src, letter) {
     if (src === 'you') return 'You';
@@ -652,13 +666,15 @@
     S.aiPausedUntil = 0;
     if (S.q.ctl) S.q.ctl.abort();
     S.q = { ctl: null, lastAt: 0, timer: null, current: [], history: [], dismissed: [], inflight: false, seq: 0, changes: [], shown: [], feedback: [] };
+    S.answers = { list: [], busy: false, pending: null, asked: [] };
+    renderFeed();
     S.cQueue = [];
     S.coverQueue = [];
     S.checklist.forEach((x) => { x.asked = false; });
     renderGuide();
     els.transcript.innerHTML = '';
-    renderCards();
-    els.questions.innerHTML = `<p class="empty-small">Questions appear when the ${otherLabel().toLowerCase()} stops talking.</p>`;
+    renderFeed();
+    renderQuestions([], false);
     renderHistory();
     els.qState.textContent = '';
     els.recapWrap.hidden = true;
@@ -752,6 +768,7 @@
       const who = row.querySelector('.who');
       who.textContent = speakerName(t.src, part.speaker);
       who.classList.add(isYou(t.src, part.speaker) ? 'you' : 'other');
+      row.classList.add('spk-' + speakerColor(t.src, part.speaker));
       if (mappable) {
         who.title = isYou(t.src, part.speaker) ? 'Click to unmark as You' : 'Click to mark this speaker as You';
         who.onclick = () => toggleYou(t.src, part.speaker);
@@ -828,8 +845,10 @@
 
   function onFinalTurn(t) {
     S.finals.push(t);
+    answerHandled(t);
     const t0 = now();
     conceptsFor(t, t0);
+    answersFor(t, t0);
     maybeQuestions(t, t0);
     maybeNotes();
     queueCoverage(t);
@@ -899,7 +918,7 @@
       if (!m) continue;
       S.shown.add(k);
       const start = m.index + m[1].length;
-      addCard({ term: g.term, what: g.explanation, here: g.why || '', tag: 'docs', quote: m[2], ref: lineId ? { id: lineId, start, end: start + m[2].length } : null });
+      addCard({ term: g.term, full: g.full || '', short: g.short, what: g.explanation, here: g.why || '', tag: 'docs', quote: m[2], ref: lineId ? { id: lineId, start, end: start + m[2].length } : null });
       recordLat('card_docs', now() - t0);
     }
   }
@@ -938,7 +957,7 @@
         const k = norm(c.term);
         if (S.shown.has(k)) continue;
         S.shown.add(k);
-        addCard({ term: c.term, what: c.what, here: c.here, tag: c.here ? 'call' : 'general', quote: c.quote || c.term, ref: locate(c.quote || c.term) });
+        addCard({ term: c.term, full: c.full || '', short: c.short, what: c.what, here: c.here, tag: c.here ? 'call' : 'general', quote: c.quote || c.term, ref: locate(c.quote || c.term) });
         recordLat('card_ai', now() - t0);
       }
     } catch (e) {
@@ -951,46 +970,177 @@
 
   function addCard(c) {
     c.at = callMs();
+    c.born = Date.now();
     S.cards.unshift(c);
-    renderCards();
+    renderFeed();
   }
 
   const TAGS = { call: 'From call', docs: 'From docs', general: 'General' };
-  function cardEl(c, compact) {
+
+  // The glanceable line: the model's short version, or the first few words of the longer one.
+  function shortLine(c) {
+    if (c.short) return c.short;
+    const first = String(c.what || '').split(/(?<=[.;:])\s/)[0].replace(/[.;:]$/, '');
+    const w = first.split(/\s+/);
+    return w.length > 12 ? w.slice(0, 12).join(' ') + '…' : first;
+  }
+
+  function knowThis(c) {
+    const k = norm(c.term);
+    if (!S.known.includes(k)) { S.known.push(k); store('known', S.known.slice(-500)); }
+    S.cards = S.cards.filter((x) => x !== c);
+    S.q.feedback.push({ action: 'know', term: c.term, at: callMs() });
+    renderFeed();
+  }
+
+  // Concept, collapsed (what a rep can take in at a glance):
+  //   [Concept] CXL (Compute Express Link)        ▸
+  //   Lets servers share one pool of memory       <- bold, the takeaway
+  //   Here: they are evaluating it to cut cost    <- ties it to this call
+  // Expanded adds only what's new: a longer explanation (skipped if it repeats the takeaway),
+  // where it came from, and I know this.
+  function conceptEl(c, compact) {
     const el = document.createElement('div');
-    el.className = 'card' + (compact ? ' compact' : '');
-    el.innerHTML = '<div class="term"><button type="button" class="term-name"></button><span class="src"></span></div><p class="exp"></p><p class="here"></p><div class="card-actions"><button type="button" class="link">I know this</button></div>';
+    el.className = 'item concept' + (compact ? ' compact' : '') + (c.open ? ' open' : '');
+    markNew(el, c.born, compact);
+    el.innerHTML = '<div class="item-head"><span class="pill">Concept</span><button type="button" class="item-title term-name"></button>' +
+      '<button type="button" class="chev" aria-expanded="false"></button></div><p class="item-main"></p><p class="here"></p>' +
+      '<div class="item-more" hidden><p class="exp"></p><div class="item-foot"><span class="src"></span><button type="button" class="link know">I know this</button></div></div>';
     const name = el.querySelector('.term-name');
     name.textContent = c.term;
+    const full = c.full && norm(c.full) !== norm(c.term) && !new RegExp('\\b' + escapeRe(c.full) + '\\b', 'i').test(c.term) ? c.full : '';
+    if (full) {
+      const sp = document.createElement('span');
+      sp.className = 'full';
+      sp.textContent = ' (' + full + ')';
+      name.appendChild(sp);
+    }
     name.title = c.ref || c.quote ? 'Show where this came up' : '';
     name.onclick = () => trace(c.ref, c.quote);
-    el.querySelector('.src').textContent = TAGS[c.tag] || '';
-    el.querySelector('.exp').textContent = c.what || '';
+    const short = shortLine(c);
+    el.querySelector('.item-main').textContent = short;
     const here = el.querySelector('.here');
-    if (c.here && !compact) here.textContent = (c.tag === 'docs' ? '' : 'Here: ') + c.here; else here.remove();
-    el.querySelector('.link').onclick = () => {
-      const k = norm(c.term);
-      if (!S.known.includes(k)) { S.known.push(k); store('known', S.known.slice(-500)); }
-      S.cards = S.cards.filter((x) => x !== c);
-      S.q.feedback.push({ action: 'know', term: c.term, at: callMs() });
-      renderCards();
-    };
+    if (c.here && !compact) here.textContent = (c.tag === 'docs' ? 'Why it matters: ' : 'Here: ') + c.here; else here.remove();
+    const exp = el.querySelector('.exp');
+    const adds = c.what && L.similarity(c.what, short) < 0.5 && !String(c.what).startsWith(short.replace(/…$/, ''));
+    if (adds) exp.textContent = c.what; else exp.remove();
+    el.querySelector('.src').textContent = TAGS[c.tag] || '';
+    el.querySelector('.know').onclick = () => knowThis(c);
+    el.querySelector('.item-more').hidden = !c.open;
+    const chev = el.querySelector('.chev');
+    chev.textContent = c.open ? '▾' : '▸';
+    chev.setAttribute('aria-expanded', String(Boolean(c.open)));
+    chev.setAttribute('aria-label', (c.open ? 'Less about ' : 'More about ') + c.term);
+    chev.title = c.open ? 'Less' : 'More';
+    chev.onclick = () => { c.open = !c.open; S.q.feedback.push({ action: c.open ? 'expand' : 'collapse', term: c.term, at: callMs() }); renderFeed(); };
     return el;
   }
 
-  function renderCards() {
-    els.concepts.innerHTML = '';
-    els.conceptHistory.innerHTML = '';
-    if (!S.cards.length) {
-      els.concepts.innerHTML = '<p class="empty-small">Technical terms are explained here as they come up.</p>';
-      els.conceptHistoryWrap.hidden = true;
+  // One feed for answers and concepts, newest first. Ask next stays pinned above it.
+  function renderFeed() {
+    const pinned = pinnedAnswer();
+    const items = S.answers.list.filter((a) => !a.dismissed && a !== pinned).map((a) => ({ kind: 'answer', at: a.at, x: a }))
+      .concat(S.cards.map((c) => ({ kind: 'concept', at: c.at, x: c })))
+      .sort((a, b) => b.at - a.at);
+    els.feed.innerHTML = '';
+    els.feedHistory.innerHTML = '';
+    if (!items.length) {
+      els.feed.innerHTML = '<p class="empty-small">Answers to their questions and quick definitions show up here, newest first.</p>';
+      els.feedHistoryWrap.hidden = true;
       return;
     }
-    S.cards.slice(0, CONFIG.visibleCards).forEach((c) => els.concepts.appendChild(cardEl(c, false)));
-    const older = S.cards.slice(CONFIG.visibleCards);
-    older.forEach((c) => els.conceptHistory.appendChild(cardEl(c, true)));
-    els.conceptHistoryWrap.hidden = !older.length;
-    els.conceptHistoryCount.textContent = older.length || '';
+    const el = (it, compact) => (it.kind === 'answer' ? answerEl(it.x, compact) : conceptEl(it.x, compact));
+    items.slice(0, CONFIG.visibleFeed).forEach((it) => els.feed.appendChild(el(it, false)));
+    const older = items.slice(CONFIG.visibleFeed);
+    older.forEach((it) => els.feedHistory.appendChild(el(it, true)));
+    els.feedHistoryWrap.hidden = !older.length;
+    els.feedHistoryCount.textContent = older.length || '';
+  }
+
+  // ---------- Answers from documents ----------
+  // When the other side asks a question, find the best passages in the uploaded documents
+  // and ask the AI for a short answer the user can say. No matching passage or no clear answer: no card.
+  function docChunks() {
+    if (!S.chunks) S.chunks = L.chunkDocs(S.docs, CONFIG.answerChunkChars);
+    return S.chunks;
+  }
+
+  function answersFor(t, t0) {
+    if (!S.docs.length) return;
+    (t.blocks || []).forEach((b, i) => {
+      if (isYou(t.src, b.speaker)) return;
+      const question = L.findQuestion(b.text);
+      if (!question) return;
+      if (S.answers.asked.some((q) => L.similarity(q, question) > 0.8)) return;
+      const chunks = docChunks();
+      const ranked = L.rankChunks(chunks, question + ' ' + b.text.slice(-300), chunks.length);
+      if (!ranked.length) return; // nothing in the documents shares a word with the question
+      // Small documents: send every passage, best match first. Large ones: only the best few.
+      const small = chunks.length <= CONFIG.answerPassages * 2;
+      const passages = small ? ranked.concat(chunks.filter((c) => !ranked.some((r) => r.text === c.text))) : ranked.slice(0, CONFIG.answerPassages);
+      S.answers.asked.push(question);
+      S.answers.pending = { question, passages, t0, lineId: t.key + '#' + i, wall: Date.now() };
+      pumpAnswers();
+    });
+  }
+
+  async function pumpAnswers() {
+    if (S.answers.busy || !S.answers.pending) return;
+    if (!canSpend('high')) { setTimeout(pumpAnswers, 2000); return; }
+    const job = S.answers.pending;
+    S.answers.pending = null;
+    if (Date.now() - job.wall > CONFIG.answerMaxAgeMs) return pumpAnswers(); // too late to help
+    S.answers.busy = true;
+    els.feedState.textContent = 'checking your docs…';
+    try {
+      const d = await ai({
+        mode: 'answer',
+        meetingType: S.meetingType,
+        otherLabel: otherLabel(),
+        question: job.question,
+        recent: recentWindow(),
+        excerpts: job.passages.map((p) => ({ name: p.name, tag: tagInfo(p.tag).label, text: p.text })),
+      }, { priority: 'high' });
+      const ms = now() - job.t0;
+      if (d.answerable && ms <= CONFIG.answerMaxAgeMs) {
+        const q = L.findQuote(allLines().map((l) => ({ id: l.id, text: l.text })), job.question);
+        S.answers.list.unshift({ question: job.question, answer: d.answer, source: d.source, support: d.support || '', at: callMs(), born: Date.now(), ms: Math.round(ms), ref: q || null });
+        recordLat('answer', ms);
+        renderNext();
+        renderFeed();
+        setTimeout(() => { renderNext(); renderFeed(); }, CONFIG.answerHoldMs + 50); // it moves down to the feed
+      }
+    } catch (e) {
+      console.warn('answer', e);
+    } finally {
+      S.answers.busy = false;
+      els.feedState.textContent = '';
+      if (S.answers.pending && S.running) pumpAnswers();
+    }
+  }
+
+  // Answer: [Answer] their question (small), the answer to say (larger), the source file.
+  function answerEl(a, compact) {
+    const el = document.createElement('div');
+    el.className = 'item answer' + (compact ? ' compact' : '');
+    markNew(el, a.born, compact);
+    el.innerHTML = '<div class="item-head"><span class="pill">Answer</span><button type="button" class="item-title asked-q"></button></div><p class="item-main ans"></p>' +
+      '<div class="item-foot"><span class="src"></span><button type="button" class="link dismiss">Dismiss</button></div>';
+    const q = el.querySelector('.asked-q');
+    q.textContent = a.question;
+    q.title = 'Show where they asked this';
+    q.onclick = () => trace(a.ref, a.question);
+    el.querySelector('.ans').textContent = a.answer;
+    const src = el.querySelector('.src');
+    src.textContent = 'Source: ' + a.source;
+    if (a.support) src.title = '"' + a.support + '"';
+    el.querySelector('.dismiss').onclick = () => {
+      a.dismissed = true;
+      S.q.feedback.push({ action: 'dismiss_answer', q: a.question, at: callMs() });
+      renderNext();
+      renderFeed();
+    };
+    return el;
   }
 
   // ---------- Follow-up questions ----------
@@ -1059,6 +1209,11 @@
       const candidates = L.parseQuestions(text).map((c) => Object.assign(c, { id: ++S.q.seq, ref: locate(c.quote), shownAt: stamp }));
       const prev = S.q.current;
       const { list, topChanged } = L.chooseQuestions(prev, candidates, stamp, { maxAgeMs: CONFIG.topMaxAgeMs });
+      // A re-suggested question (same wording, new object) keeps its first-seen time, so it isn't marked New again.
+      list.forEach((x) => {
+        const seen = prev.concat(S.q.history).find((p) => p !== x && L.similarity(p.q, x.q) > 0.8);
+        x.bornAt = seen ? (seen.bornAt || seen.shownAt) : (x.bornAt || x.shownAt);
+      });
       prev.filter((x) => !list.includes(x)).forEach((x) => S.q.history.unshift(x));
       S.q.history = S.q.history.slice(0, 30);
       if (topChanged && list.length) S.q.changes.push(callMs());
@@ -1077,28 +1232,84 @@
     }
   }
 
-  function renderQuestions(list, streaming) {
-    els.questions.classList.toggle('streaming', streaming);
-    els.questions.innerHTML = '';
-    if (!list.length) {
-      els.questions.innerHTML = streaming
-        ? '<p class="empty-small">Thinking…</p>'
-        : `<p class="empty-small">Questions refresh when the ${otherLabel().toLowerCase()} stops talking, or click Ask now.</p>`;
-      return;
-    }
-    list.forEach((item) => els.questions.appendChild(questionEl(item, !streaming)));
+  // ---------- Next move ----------
+  // One pinned cell says what to do now: answer the question they just asked (from your docs),
+  // or ask the best next question. Other questions sit under it, one line each.
+  function pinnedAnswer() {
+    const a = S.answers.list.find((x) => !x.dismissed);
+    if (!a || a.handled || Date.now() - (a.born || 0) > CONFIG.answerHoldMs) return null;
+    return a;
   }
 
-  function questionEl(item, withActions) {
+  // You replied (a real sentence, not "mm-hmm"): the answer has done its job and moves to the feed.
+  function answerHandled(t) {
+    const a = pinnedAnswer();
+    if (!a) return;
+    const replied = (t.blocks || []).some((b) => isYou(t.src, b.speaker) && words(b.text) >= 5 && (blockWall(t, b) || 0) > a.born);
+    if (!replied) return;
+    a.handled = true;
+    renderNext();
+    renderFeed();
+  }
+
+  function renderQuestions(list, streaming) {
+    S.q.view = { list, streaming };
+    renderNext();
+  }
+
+  function renderNext() {
+    const view = S.q.view || { list: S.q.current, streaming: false };
+    const list = view.list || [];
+    const streaming = view.streaming;
+    const ans = pinnedAnswer();
+    els.nextMove.innerHTML = '';
+    els.questions.innerHTML = '';
+    els.questions.classList.toggle('streaming', streaming);
+    els.nextMove.classList.toggle('streaming', streaming && !ans);
+    let alts = list;
+    if (ans) {
+      els.nextMove.appendChild(answerEl(ans, false));
+    } else if (list.length) {
+      els.nextMove.appendChild(questionEl(list[0], !streaming, true));
+      alts = list.slice(1);
+    } else {
+      els.nextMove.innerHTML = streaming
+        ? '<p class="empty-small">Thinking…</p>'
+        : `<p class="empty-small">Your next question, or how to answer theirs, appears here when the ${otherLabel().toLowerCase()} stops talking.</p>`;
+    }
+    alts.forEach((item) => els.questions.appendChild(questionEl(item, !streaming)));
+    els.altLabel.hidden = !alts.length;
+    els.altLabel.textContent = ans ? 'Then ask' : 'Or ask';
+  }
+
+  // Small static dot on anything that arrived in the last few seconds. No motion; a timer removes it.
+  function markNew(el, born, skip) {
+    if (skip || !born || Date.now() - born >= CONFIG.newForMs) return;
+    el.classList.add('is-new');
+    el.dataset.born = born;
+  }
+  setInterval(() => {
+    document.querySelectorAll('.is-new').forEach((e) => { if (Date.now() - Number(e.dataset.born) >= CONFIG.newForMs) e.classList.remove('is-new'); });
+  }, 1000);
+
+  function questionEl(item, withActions, lead) {
     const el = document.createElement('div');
-    el.className = 'q' + (item.guide ? ' from-guide' : '') + (item.pinned ? ' pinned' : '');
-    el.innerHTML = '<button type="button" class="qtext"></button><div class="why"></div>';
+    el.className = 'q' + (item.guide ? ' from-guide' : '') + (item.pinned ? ' pinned' : '') + (lead ? ' lead' : '');
+    if (withActions) markNew(el, item.bornAt || item.shownAt);
+    const why = (item.pinned ? 'Pinned. ' : '') + ((item.guide ? 'From your guide' + (item.why ? ': ' + item.why : '') : item.why) || '');
+    if (lead) {
+      // Same shape as an answer: [Ask] why now (small), then the question to say (bold).
+      el.innerHTML = '<div class="item-head"><span class="pill">Ask</span><span class="ctx"></span></div><button type="button" class="qtext"></button>';
+      el.querySelector('.ctx').textContent = why;
+    } else {
+      el.innerHTML = '<button type="button" class="qtext"></button><div class="why"></div>';
+      el.querySelector('.why').textContent = why;
+      el.title = why;
+    }
     const qt = el.querySelector('.qtext');
     qt.textContent = item.q;
     qt.title = item.ref || item.quote ? 'Show what this builds on' : '';
     qt.onclick = () => trace(item.ref, item.quote);
-    const why = item.guide ? 'From your guide' + (item.why ? ': ' + item.why : '') : item.why;
-    el.querySelector('.why').textContent = (item.pinned ? 'Pinned. ' : '') + (why || '');
     if (withActions) {
       const actions = document.createElement('div');
       actions.className = 'q-actions';
@@ -1243,6 +1454,7 @@
     ['transcript', 'Final text'],
     ['card_docs', 'Card from docs'],
     ['card_ai', 'Card from AI'],
+    ['answer', 'Answer from docs'],
     ['q_first', 'Questions start'],
     ['q_done', 'Questions done'],
   ];
@@ -1308,7 +1520,8 @@
       questionsShown: S.q.shown,
       topQuestionChanges: S.q.changes,
       questionsCurrent: S.q.current.map((x) => ({ q: x.q, why: x.why, quote: x.quote, score: x.score, pinned: Boolean(x.pinned) })),
-      cards: S.cards.slice().reverse().map((c) => ({ term: c.term, what: c.what, here: c.here, tag: c.tag, at: c.at, sourceLine: c.ref && c.ref.id })),
+      docAnswers: S.answers.list.slice().reverse().map((a) => ({ question: a.question, answer: a.answer, source: a.source, support: a.support, at: a.at, ms: a.ms, dismissed: Boolean(a.dismissed), sourceLine: a.ref && a.ref.id })),
+      cards: S.cards.slice().reverse().map((c) => ({ term: c.term, full: c.full || '', short: c.short || '', what: c.what, here: c.here, tag: c.tag, at: c.at, sourceLine: c.ref && c.ref.id })),
       guide: S.checklist,
       notes: S.notes,
       summary: S.summary,
@@ -1358,6 +1571,7 @@
     S.briefs = d.briefs || { other: '', ours: '' };
     S.glossary = d.glossary || [];
     S.checklist = (d.checklist || []).map((q, i) => ({ id: 'g' + (i + 1), q, asked: false }));
+    S.chunks = null;
     S.shown = new Set(S.known.map(norm));
     buildMatchers();
   }
@@ -1375,6 +1589,7 @@
       if (tagI.side === 'ours') tag.classList.add('team');
       li.querySelector('button').onclick = () => {
         S.docs = S.docs.filter((x) => x.id !== d.id);
+        S.chunks = null;
         saveDocs();
         renderDocs();
         els.prepareMsg.textContent = 'Documents changed. Click Prepare for the call to update.';
@@ -1416,6 +1631,7 @@
         return;
       }
     }
+    S.chunks = null;
     saveDocs();
     renderDocs();
     els.prepareMsg.textContent = 'Added. Click Prepare for the call to build the briefs and term map.';
@@ -1499,5 +1715,5 @@
   if (saved) unlock(saved).catch(() => lockApp(''));
 
   // Hooks for the eval runner and quick checks in the browser console.
-  window.__signal = { S, CONFIG, onTurn, exportSession, applyType, renderGuide, runQuestions, trace };
+  window.__signal = { S, CONFIG, renderNext, renderFeed, onTurn, exportSession, applyType, renderGuide, runQuestions, trace };
 })();

@@ -1,5 +1,22 @@
 # Changelog
 
+## Dec 5, 2026: answers from documents (PRD P1)
+- **From your docs:** when the other side asks a question, Signal finds the matching passages in the uploaded documents and shows a short answer to say out loud plus the source file. No matching passage or no clear answer means no card. Answers that would arrive after 30 seconds are dropped. (`logic.js` `findQuestion`, `chunkDocs`, `rankChunks`; `prompts/answer.txt`; `api/analyze.js` mode `answer`; `app.js`)
+- Answers appear in the export (`docAnswers`), the debug readout ("Answer from docs") and eval moment coverage.
+- New scripted call `sales-06-buyer-questions`: the buyer asks three questions the sample docs answer and one they don't (AMD support), for testing and the demo.
+- Generated audio for all six scripted calls.
+
+## Dec 5, 2026: live-help layout
+- **Ask next is pinned at the top** and is the only highlighted element, so it is the first place the eye lands.
+- **One live feed** under it, newest first, mixes **Answer** and **Concept** items, each tagged with a small pill. Replaces the separate "From your docs" and "Concepts to know" sections.
+- **Concepts are glanceable:** three lines collapsed: the term with any acronym spelled out ("CXL (Compute Express Link)"), a bold plain-English takeaway under 10 words, and "Here:" tying it to the call. The arrow on the first line opens extra detail only if it adds something new, plus where it came from and I know this. Prompts (`concepts.txt`, `prepare.txt`) now return `full` and `short`; older term maps fall back to the first words of the explanation.
+- **Next move:** the pinned cell at the top holds the one thing to do now. When the other side asks a question your documents answer, the **Answer** is pinned there until you reply (5+ words) or 45 seconds pass, then moves to the live feed. Otherwise it holds the best **Ask** question. Other questions sit underneath ("Or ask" / "Then ask"), one line each, with the reason on hover.
+- **New dot:** a small static dot marks anything that arrived in the last 10 seconds. A re-suggested question keeps its first-seen time, so it isn't marked New twice.
+- **Colors that say what each row is:** Ask is blue, Answer is green, Concept is amber, in light and dark mode (all at least 5:1 contrast).
+- **Speaker colors:** in the transcript, each speaker's name and a thin bar beside their words get their own color (You in blue, then purple, rose, teal and brown for others).
+- **Less noise:** "Using backup model" shows only with Show debug info on.
+- **Narrow windows:** fixed help sections overlapping each other when Signal is in a half-screen window.
+
 ## Nov 28, 2026: review fixes
 - **Security:** the eval-only transcription override now only accepts a test server on the same machine, so a crafted link can't redirect call audio.
 - **Live calls:** the transcription token is requested after you pick the tab, so a slow pick no longer breaks the call.

@@ -79,10 +79,17 @@
       </section>
 
       <section class="pane side" aria-label="Live help">
-        <div class="block">
-          <div class="pane-head"><h2>Ask next</h2><span class="hint" id="qState"></span></div>
-          <div id="questions" class="questions"><p class="empty-small">Questions appear when the other side stops talking.</p></div>
-          <details class="history" id="qHistoryWrap"><summary>Earlier questions</summary><div id="qHistory"></div></details>
+        <div class="block ask-block">
+          <div class="pane-head"><h2>Next move</h2><span class="hint" id="qState"></span></div>
+          <div id="nextMove" class="next-move" aria-live="polite"><p class="empty-small">Your next question, or how to answer theirs, appears here when the other side stops talking.</p></div>
+          <p class="alt-label" id="altLabel" hidden>Or ask</p>
+          <div id="questions" class="questions"></div>
+          <details class="history" id="qHistoryWrap" hidden><summary>Earlier questions</summary><div id="qHistory"></div></details>
+        </div>
+        <div class="block feed-block">
+          <div class="pane-head"><h2>Live feed</h2><span class="hint" id="feedState"></span></div>
+          <div id="feed" class="feed" aria-live="polite"><p class="empty-small">Answers to their questions and quick definitions show up here, newest first.</p></div>
+          <details class="history" id="feedHistoryWrap" hidden><summary>Earlier <span id="feedHistoryCount" class="count"></span></summary><div id="feedHistory"></div></details>
         </div>
         <div class="block guide-block" id="guideBlock" hidden>
           <details id="guideDetails" class="fold">
@@ -99,11 +106,6 @@
               <pre id="recap"></pre>
             </div>
           </details>
-        </div>
-        <div class="block concepts-block">
-          <div class="pane-head"><h2>Concepts to know</h2></div>
-          <div id="concepts" class="concepts"><p class="empty-small">Technical terms are explained here as they come up.</p></div>
-          <details class="history" id="conceptHistoryWrap" hidden><summary>Earlier concepts <span id="conceptHistoryCount" class="count"></span></summary><div id="conceptHistory"></div></details>
         </div>
       </section>
     </main>

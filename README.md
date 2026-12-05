@@ -14,11 +14,18 @@ Live meeting copilot for the LTV final project. Signal transcribes a call with s
    - **Test with audio file**: plays a recording through Signal. Speakers show as **Speaker 1, Speaker 2**. Click a speaker's name to mark them as **You**; everyone else becomes the other side.
 5. During the call:
    - **Transcript**: live text appears in a lighter tone until it's final. A new block starts when the speaker changes or after a pause. If you scroll up, **Jump to live** brings you back.
-   - **Ask next**: three questions, each with a short reason tied to what was said. Click a question to see the words it builds on. Hover for **Pin** (keep it) or **Dismiss**. The top question only changes when a clearly better one comes along. When you ask a suggested question, it moves to **Earlier questions** marked Asked.
+   - **Next move** (pinned at the top): one highlighted cell that says what to do now.
+     - **Answer**: when the other side asks a question your uploaded documents answer ("Does it work with vLLM?"), a short answer you can say and the file it came from. It stays here until you reply (or 45 seconds), then moves down to the live feed. If the documents don't cover the question, nothing appears. Works as soon as documents are added; Prepare is not required.
+     - **Ask**: otherwise, the best follow-up question, with a short reason tied to what was said. Click it to see the words it builds on.
+     - Under it, **Or ask** (or **Then ask** while an answer is pinned) lists the other questions, one line each; hover for the reason, **Pin** or **Dismiss**. The top question only changes when a clearly better one comes along. When you ask a suggested question, it moves to **Earlier questions** marked Asked.
+   - **Live feed** (under Next move, newest first), with a tag on each item:
+     - **Answer**: answers that have left the Next move cell.
+     - **Concept**: the term (acronyms spelled out), a bold one-line meaning in plain English, and **Here:** what it means in this call. The arrow opens more detail, where it came from (**From call**, **From docs** or **General**) and **I know this** to stop seeing it.
+     - Click an item's question or term to see where it came up. Older items fold into **Earlier**.
+   - **New dot**: anything that arrived in the last 10 seconds has a small dot beside it, so you can see what changed since you last looked.
    - **Guide questions**: ticks off recommended questions as you ask them.
    - **Call notes**: pain points, people, tools and competitors, timeline and next steps (or strengths and concerns for interviews), updated as the call goes. Objections and competitor mentions get a small badge in the transcript.
-   - **Concepts to know**: up to 3 cards, each saying what the term is and what it means in this call. Tags show where the information came from: **From call**, **From docs** or **General**. Click a term to see where it came up. Hover for **I know this** to stop seeing it.
-   - The header shows **talk time** (You vs the other side) and a small status message if the AI is retrying or using a backup model.
+   - The header shows **talk time** (You vs the other side) and a small status message if the AI is retrying. Backup-model use shows only with **Show debug info** on.
 6. Click **Stop** when done. Signal writes a **recap**; **Copy as CRM notes** copies it.
 
 Documents, briefs, the term map, guide questions and "I know this" terms are saved in your own browser only, separately for each call type.
@@ -32,6 +39,7 @@ Documents, briefs, the term map, guide questions and "I know this" terms are sav
 | Words on screen | Time from speech to live text appearing |
 | Final text | Time from speech to final text (includes waiting for a pause) |
 | Card from docs / Card from AI | Time to show an explanation |
+| Answer from docs | Time from the other side's question to an answer card (dropped if over 30 s) |
 | Questions start / done | Time from the trigger to the first words and to all 3 questions |
 
 Each shows p50 / p95 (typical and worst-case), plus request, retry, rate-limit, backup-model and error counts. **Copy latency log** copies every measurement across runs as CSV. **Export session** downloads everything from the run as JSON (transcript, questions with timing, cards, notes, recap, feedback, latency) for benchmarking.
@@ -60,6 +68,7 @@ Each shows p50 / p95 (typical and worst-case), plus request, retry, rate-limit, 
   - `summary.txt`: call notes, objection and competitor signals
   - `recap.txt`: the post-call recap
   - `coverage.txt`: decides which guide or suggested questions you've asked
+  - `answer.txt`: answers the other side's questions from your documents
 - **Call types and skills**: `skills/index.json` lists each call type (label, what the other side is called, document tags, note categories and skills). To add a skill, add a file to `skills/` and list it under a call type with `"on": true` or `false`. Skill format:
 
 ```
