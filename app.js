@@ -95,11 +95,11 @@
 
   const $ = (id) => document.getElementById(id);
   const els = {};
-  ('lock lockForm passcode lockMsg app liveDot meetingType talkBar talkLabel talkYou status startBtn testLabel testFile askBtn docsBtn docCount ' +
+  ('lock lockForm passcode lockMsg app liveDot liveTag liveClock meetingType talkBar talkLabel talkYou status startBtn testLabel testFile askBtn docsBtn docCount ' +
    'contextMode qModel qGap debugToggle setupStatus logoutBtn stopBtn testAudio transcript transcriptEmpty sourceHint jumpLive questions qState ' +
    'youHint youHintClose nextMove altLabel feed feedState feedHistoryWrap feedHistoryCount feedHistory qHistoryWrap qHistory guideBlock guideDetails guideCount guideList nextDetails feedDetails recapDetails recapHint recapBody copyRecap ' +
    'debugBar latGrid modelInfo copyLog exportBtn drawer closeDrawer setupIntro skillList ' +
-   'callsBtn callsDrawer closeCalls callList pastBar pastTitle pastWhen pastClose ' +
+   'callsBtn callsMenu callList pastBar pastTitle pastWhen pastClose ' +
    'docHelp docTag docFiles docList prepareBtn prepareMsg otherBriefLabel otherBrief ourBriefLabel ourBrief checklistCount checklistText termCount termList')
     .split(' ').forEach((id) => { els[id] = $(id); });
 
@@ -338,7 +338,7 @@
       };
       els.skillList.appendChild(row);
     });
-    els.docHelp.textContent = (S.type.docTags || []).map((t) => `${t.label}: ${t.hint || ''}`).join('. ') + '. Then click Prepare so Signal builds briefs, a term map and your guide questions before the call.';
+    els.docHelp.textContent = (S.type.docTags || []).map((t) => `${t.label}: ${t.hint || ''}`).join('. ') + '. Then click Prepare so Signal builds briefs, a term map and your questions to ask before the call.';
     els.docTag.innerHTML = '';
     (S.type.docTags || []).forEach((t) => {
       const o = document.createElement('option');
@@ -686,12 +686,26 @@
   }
 
   function setRunningUi(on) {
-    els.startBtn.hidden = on;
-    els.testLabel.hidden = on;
-    els.stopBtn.hidden = !on;
+    // The header never changes shape during a call: buttons that can't be used grey out in place.
+    // Everything about the call itself (Live, Stop, talk time) sits in the Transcript header.
+    els.startBtn.disabled = on;
+    els.testFile.disabled = on;
+    els.testLabel.classList.toggle('disabled', on);
+    els.testLabel.setAttribute('aria-disabled', String(on));
+    els.callsBtn.classList.toggle('disabled', on);
+    els.callsBtn.setAttribute('aria-disabled', String(on));
+    els.callsBtn.title = on ? 'Available after the call' : '';
+    if (on) els.callsMenu.open = false;
     els.meetingType.disabled = on;
-    els.callsBtn.hidden = on;
-    els.liveDot.classList.toggle('live', on);
+    els.stopBtn.hidden = !on;
+    els.liveTag.hidden = !on;
+    els.askBtn.hidden = !on;
+    clearInterval(S.clockTimer);
+    if (on) {
+      const tick = () => { els.liveClock.textContent = L.formatClock(S.callStart ? Date.now() - S.callStart : 0); };
+      tick();
+      S.clockTimer = setInterval(tick, 1000);
+    }
     if (on) { els.app.classList.remove('ended'); els.nextDetails.open = true; els.feedDetails.open = true; els.recapDetails.open = false; }
     if (!on && S.checklist.length) els.guideDetails.open = true;
     updateJump();
@@ -1366,7 +1380,7 @@
     const el = document.createElement('div');
     el.className = 'q' + (item.guide ? ' from-guide' : '') + (item.pinned ? ' pinned' : '') + (lead ? ' lead' : '');
     if (withActions) markNew(el, item.bornAt || item.shownAt);
-    const why = (item.pinned ? 'Pinned. ' : '') + ((item.guide ? 'From your guide' + (item.why ? ': ' + item.why : '') : item.why) || '');
+    const why = (item.pinned ? 'Pinned. ' : '') + ((item.guide ? 'From your questions to ask' + (item.why ? ': ' + item.why : '') : item.why) || '');
     if (lead) {
       // Same shape as an answer: [Ask] why now (small), then the question to say (bold).
       el.innerHTML = '<div class="item-head"><span class="pill">Ask</span><span class="ctx"></span></div><button type="button" class="qtext"></button>';
@@ -1814,7 +1828,7 @@
       renderGuide();
       const n = S.checklist.length;
       const g = S.glossary.length;
-      els.prepareMsg.textContent = `Ready: ${g} term${g === 1 ? '' : 's'} and ${n} guide question${n === 1 ? '' : 's'} (${fmt(Math.round(now() - t0))}).`;
+      els.prepareMsg.textContent = `Ready: ${g} term${g === 1 ? '' : 's'} and ${n} question${n === 1 ? '' : 's'} to ask (${fmt(Math.round(now() - t0))}).`;
     } catch (e) {
       els.prepareMsg.textContent = 'Prepare failed: ' + e.message;
     } finally {
@@ -1943,7 +1957,7 @@
     els.pastTitle.textContent = callTitle({ ...rec, title: S.recapDoc.title });
     els.pastWhen.textContent = callWhen(rec);
     els.pastBar.hidden = false;
-    els.callsDrawer.hidden = true;
+    els.callsMenu.open = false;
     // The call ended before its recap was written (a refresh or a crash): write it now.
     if (!S.recapDoc.done && S.finals.length >= 2) finishCall();
   }
@@ -1968,14 +1982,25 @@
   els.startBtn.onclick = startLive;
   els.testFile.onchange = () => { const f = els.testFile.files[0]; els.testFile.value = ''; if (f) startTest(f); };
   els.stopBtn.onclick = () => stopAll();
-  els.askBtn.onclick = () => {
+  els.askBtn.onclick = (e) => {
+    e.preventDefault();
     if (!S.finals.length && !liveTail().length) { info('Nothing to work from yet. Start a call or test first.'); return; }
     runQuestions(now(), true);
   };
-  els.docsBtn.onclick = () => { els.callsDrawer.hidden = true; els.drawer.hidden = false; renderDocs(); };
+  els.docsBtn.onclick = () => { closeMenus(); els.drawer.hidden = false; renderDocs(); };
   els.closeDrawer.onclick = () => { els.drawer.hidden = true; };
-  els.callsBtn.onclick = () => { els.drawer.hidden = true; renderCalls(); els.callsDrawer.hidden = false; };
-  els.closeCalls.onclick = () => { els.callsDrawer.hidden = true; };
+  // Header menus (Past calls, Settings) drop down under their button. One open at a time;
+  // a click elsewhere or Escape closes them. Past calls waits until the call ends.
+  const menus = () => Array.from(document.querySelectorAll('.topbar details.menu'));
+  const closeMenus = (except) => menus().forEach((m) => { if (m !== except) m.open = false; });
+  els.callsBtn.addEventListener('click', (e) => { if (S.running) e.preventDefault(); });
+  menus().forEach((m) => m.addEventListener('toggle', () => {
+    if (!m.open) return;
+    closeMenus(m);
+    els.drawer.hidden = true;
+    if (m === els.callsMenu) renderCalls();
+  }));
+  document.addEventListener('click', (e) => { const path = e.composedPath(); menus().forEach((m) => { if (m.open && !path.includes(m)) m.open = false; }); });
   els.pastClose.onclick = closeCall;
   addEventListener('pagehide', () => { if (S.saveTimer || S.running) saveCall(); });
   els.docFiles.onchange = () => { const f = Array.from(els.docFiles.files); els.docFiles.value = ''; if (f.length) addFiles(f); };
@@ -1990,7 +2015,7 @@
   els.contextMode.onchange = () => { S.contextMode = els.contextMode.value; store('contextMode', S.contextMode); renderLatency(); };
   els.qGap.onchange = () => { const v = Math.max(2, Math.min(60, Number(els.qGap.value) || 8)); els.qGap.value = v; S.qGapMs = v * 1000; store('qGap', v); };
   els.qModel.onchange = () => { S.qQuality = els.qModel.value; store('qModel', S.qQuality); };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { els.drawer.hidden = true; els.callsDrawer.hidden = true; } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { els.drawer.hidden = true; closeMenus(); } });
 
   // Start-up
   S.contextMode = load('contextMode', 'hybrid');
@@ -2007,5 +2032,5 @@
   if (saved) unlock(saved).catch(() => lockApp(''));
 
   // Hooks for the eval runner and quick checks in the browser console.
-  window.__signal = { S, CONFIG, renderNext, renderFeed, onTurn, exportSession, applyType, renderGuide, runQuestions, trace, saveCall, openCall };
+  window.__signal = { S, CONFIG, renderNext, renderFeed, onTurn, exportSession, applyType, renderGuide, runQuestions, trace, saveCall, openCall, setRunningUi };
 })();

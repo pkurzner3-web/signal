@@ -27,15 +27,27 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     await page.waitForFunction(() => /Ready/.test(document.getElementById('prepareMsg').textContent));
     await page.click('#closeDrawer');
 
+    const headerButtons = () => page.$$eval('.topbar .controls > .btn, .topbar .controls > label.btn, .topbar .menu > summary', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent.trim().replace(/\s+\d+$/, '')));
+    const before = await headerButtons();
     await page.evaluate(() => {
       const s = window.__signal;
       s.S.running = true; s.S.mode = 'test';
       s.S.sources.file = { startWall: Date.now() - 20000 }; s.S.callStart = Date.now() - 20000;
+      s.setRunningUi(true);
       const words = (text, sp, t0) => text.split(' ').map((x, i) => ({ text: x, speaker: sp, start: t0 + i * 300, end: t0 + i * 300 + 250, word_is_final: true }));
       // Interim with unstable word list: displayed text must come from the transcript string
       s.onTurn('file', { turn_order: 1, transcript: 'We run about 12,000 H100s', end_of_turn: false, words: [{ text: 'We', start: 0, end: 200 }, { text: "n't", start: 300, end: 500 }] });
     });
     assert.equal(await page.$eval('.turn-group.interim .text', (e) => e.textContent), 'We run about 12,000 H100s');
+    // During a call the header keeps the same buttons in the same places; Stop and Live sit in the Transcript header
+    assert.deepEqual(await headerButtons(), before, 'header does not change during a call');
+    assert.equal(await page.$eval('#startBtn', (e) => e.disabled), true, 'Start greys out instead of disappearing');
+    assert.equal(await page.$eval('#callsBtn', (e) => e.getAttribute('aria-disabled')), 'true', 'Past calls greys out during the call');
+    await page.click('#callsBtn');
+    assert.equal(await page.$eval('#callsMenu', (e) => e.open), false, 'and does not open');
+    assert.ok(await page.$('.transcript-pane .call-head #stopBtn:not([hidden])'), 'Stop is next to the Transcript title');
+    assert.match(await page.$eval('#liveTag', (e) => e.textContent), /^Live 0:2\d$/, 'Live shows elapsed time');
+    assert.ok(await page.$('.ask-block #askBtn:not([hidden])'), 'Ask now is in Next move');
 
     await page.evaluate(() => {
       const s = window.__signal;
@@ -140,8 +152,9 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
 
     // Stop: notes and recap
     await page.evaluate(() => { window.__signal.S.notesAt = 0; });
-    await page.evaluate(() => document.getElementById('stopBtn').hidden = false);
     await page.click('#stopBtn');
+    assert.equal(await page.$eval('#startBtn', (e) => e.disabled), false, 'Start is usable again after the call');
+    assert.equal(await page.$eval('#stopBtn', (e) => e.hidden), true);
     // One Recap: summary, notes and open questions; the live feed folds away
     await page.waitForFunction(() => /AMD/.test(document.querySelector('#recapBody [data-key="open"]').textContent), null, { timeout: 10000 });
     assert.equal(await page.$eval('#recapDetails', (e) => e.open), true, 'recap opens after the call');
@@ -176,7 +189,9 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     await page.evaluate(() => window.__signal.saveCall());
     await page.click('#callsBtn');
     assert.equal(await page.$eval('#callList .call-title', (e) => e.textContent), 'Acme: CXL pooling pilot', 'the recap names the call');
-    await page.click('#closeCalls');
+    assert.ok(await page.$eval('#callsMenu .calls-panel', (e) => getComputedStyle(e).position === 'absolute'), 'Past calls drops down like Settings');
+    await page.click('#transcript'); // a click elsewhere closes it
+    assert.equal(await page.$eval('#callsMenu', (e) => e.open), false);
     // The rep renames the call in the Recap; the AI never overwrites it
     assert.equal(await page.$eval('#recapBody [data-key="title"]', (e) => e.textContent), 'Acme: CXL pooling pilot');
     await page.click('#recapBody [data-key="title"]');

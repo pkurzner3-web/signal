@@ -28,21 +28,22 @@
       <div class="brand"><span class="dot" id="liveDot"></span>Signal</div>
       <label for="meetingType" class="sr-only">Call type</label>
       <select id="meetingType" class="meeting-select" title="Call type"><option>Sales discovery</option></select>
-      <div id="talkBar" class="talk" hidden title="Talk time">
-        <span class="talk-label" id="talkLabel"></span>
-        <span class="talk-track"><span class="talk-you" id="talkYou"></span></span>
-      </div>
       <span id="status" class="chip" role="status" hidden></span>
       <div class="controls">
         <button id="startBtn" class="btn primary" type="button">Start live call</button>
         <label class="btn" for="testFile" id="testLabel">Test with audio file</label>
         <input id="testFile" type="file" accept="audio/*,video/*" hidden>
-        <button id="askBtn" class="btn" type="button" title="Get new questions now">Ask now</button>
         <button id="docsBtn" class="btn" type="button">Call setup <span id="docCount" class="count">0</span></button>
-        <button id="callsBtn" class="btn" type="button">Past calls</button>
-        <details class="settings">
+        <details id="callsMenu" class="menu">
+          <summary id="callsBtn" class="btn">Past calls</summary>
+          <div class="menu-panel calls-panel">
+            <p class="muted">Saved in this browser as each call happens. Open one to see the transcript, edit the Recap and copy your CRM notes.</p>
+            <ul id="callList" class="call-list"></ul>
+          </div>
+        </details>
+        <details class="menu settings">
           <summary class="btn">Settings</summary>
-          <div class="settings-panel">
+          <div class="menu-panel settings-panel">
             <label for="contextMode">Context sent to the AI</label>
             <select id="contextMode">
               <option value="hybrid">Hybrid: term map, last 60 s and call notes</option>
@@ -60,15 +61,26 @@
             <button id="logoutBtn" class="btn small" type="button">Lock</button>
           </div>
         </details>
-        <button id="stopBtn" class="btn stop" type="button" hidden>Stop</button>
       </div>
     </header>
 
-    <audio id="testAudio" controls hidden></audio>
-
     <main class="main">
       <section class="pane transcript-pane" aria-label="Transcript">
-        <div class="pane-head"><h2>Transcript</h2><span class="hint" id="sourceHint">Use headphones on live calls</span></div>
+        <div class="pane-head call-head">
+          <div class="call-state">
+            <h2>Transcript</h2>
+            <span id="liveTag" class="live-tag" hidden><span class="dot live" aria-hidden="true"></span>Live <span id="liveClock">0:00</span></span>
+            <button id="stopBtn" class="btn stop" type="button" hidden>Stop</button>
+          </div>
+          <div class="call-info">
+            <div id="talkBar" class="talk" hidden title="Talk time">
+              <span class="talk-label" id="talkLabel"></span>
+              <span class="talk-track"><span class="talk-you" id="talkYou"></span></span>
+            </div>
+            <span class="hint" id="sourceHint">Use headphones on live calls</span>
+          </div>
+        </div>
+        <audio id="testAudio" controls hidden></audio>
         <div id="pastBar" class="past-bar" hidden>
           <p><b id="pastTitle"></b> <span id="pastWhen"></span></p>
           <button id="pastClose" class="link" type="button">Close</button>
@@ -91,6 +103,7 @@
         <div class="block ask-block">
           <details id="nextDetails" class="fold" open>
             <summary><span class="fold-title">Next move</span> <span class="hint" id="qState"></span></summary>
+            <button id="askBtn" class="link ask-now" type="button" title="Get new questions now" hidden>Ask now</button>
             <div id="nextMove" class="next-move" aria-live="polite"><p class="empty-small">Your next question, or how to answer theirs, appears here when the other side stops talking.</p></div>
             <p class="alt-label" id="altLabel" hidden>Or ask</p>
             <div id="questions" class="questions"></div>
@@ -106,7 +119,7 @@
         </div>
         <div class="block guide-block" id="guideBlock" hidden>
           <details id="guideDetails" class="fold">
-            <summary><span class="fold-title">Guide questions</span> <span class="hint" id="guideCount"></span></summary>
+            <summary><span class="fold-title">Questions to ask</span> <span class="hint" id="guideCount"></span></summary>
             <ul id="guideList" class="guide-list"></ul>
           </details>
         </div>
@@ -129,16 +142,6 @@
       </div>
     </footer>
   </div>
-
-  <!-- Past calls drawer -->
-  <aside id="callsDrawer" class="drawer" hidden aria-label="Past calls">
-    <div class="drawer-head">
-      <h2>Past calls</h2>
-      <button id="closeCalls" class="btn small" type="button">Close</button>
-    </div>
-    <p class="muted">Calls save themselves as they happen, in this browser only. Open one to see the transcript, edit the Recap and copy your CRM notes.</p>
-    <ul id="callList" class="call-list"></ul>
-  </aside>
 
   <!-- Call setup drawer -->
   <aside id="drawer" class="drawer" hidden aria-label="Call setup">
@@ -164,7 +167,7 @@
     <p id="prepareMsg" class="muted"></p>
     <details class="briefs"><summary id="otherBriefLabel">Brief</summary><pre id="otherBrief"></pre></details>
     <details class="briefs"><summary id="ourBriefLabel">Brief</summary><pre id="ourBrief"></pre></details>
-    <details class="briefs"><summary>Guide questions (<span id="checklistCount">0</span>)</summary><pre id="checklistText"></pre></details>
+    <details class="briefs"><summary>Questions to ask (<span id="checklistCount">0</span>)</summary><pre id="checklistText"></pre></details>
     <details class="briefs"><summary>Term map (<span id="termCount">0</span>)</summary><pre id="termList"></pre></details>
   </aside>
 

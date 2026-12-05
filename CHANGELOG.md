@@ -1,5 +1,13 @@
 # Changelog
 
+## Dec 5, 2026: a top bar that stays put
+- **The top bar never changes during a call.** Start live call, Test with audio file and Past calls grey out in place instead of disappearing, so nothing shifts and nothing new appears there.
+- **Stop lives in the Transcript header**, next to the title, in red text with a red outline, beside a red **Live** tag with the time elapsed. It is the one place to look to end the call.
+- **Talk time** moved from the top bar to the Transcript header, and the **audio file player** moved from under the top bar into the Transcript, so starting a test no longer pushes the page down.
+- **Ask now** moved from the top bar to the Next move title row, and shows only during a call.
+- **Past calls drops down like Settings** instead of opening a full-height side panel. One menu is open at a time; a click elsewhere or Escape closes it.
+- **"Guide questions" is now "Questions to ask"**, in the side panel, Call setup and the Prepare message, so the label says what the list is. Questions from it show "From your questions to ask" in Next move.
+
 ## Dec 5, 2026: not in your docs, and past calls
 - **Not in docs:** when the other side asks something the rep is expected to answer (product, pricing, support, roadmap) and the documents don't cover it, Next move shows an outlined gray **Not in docs** tag, their question, and one line to hold the point without guessing ("Let me confirm AMD MI300 support and get back to you today."). It follows the Answer rules: pinned until You reply or 45 seconds, then into the live feed. The question goes into the Recap's Open questions unless the rep clearly answered it in the call. Small talk and questions about the other side's own situation still get nothing. Questions that share no words with the documents are now checked too, so these can be caught. (`prompts/answer.txt`, `prompts/recap.txt`, `api/analyze.js`, `app.js`)
 - **Past calls:** every call saves itself in this browser as it happens (transcript, who was marked You, the live feed, and the Recap with edits). **Past calls** in the header lists the last 30 by name, with date, length, and whether it was an audio file. Opening one shows it in the after-call layout with a bar above the transcript; edits to its Recap are saved and Copy as CRM notes works. A call cut off by a refresh or crash is listed as "Ended early", and opening it writes the missing recap. Delete asks once more before removing a call. Nothing is sent anywhere new. (`app.js`, `index.html`, `styles.css`)

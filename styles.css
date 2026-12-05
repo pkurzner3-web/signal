@@ -99,8 +99,13 @@ p { margin: 0; }
 @media (hover: hover) and (pointer: fine) { .btn:hover { background: var(--tint); } }
 .btn.primary { background: var(--primary-bg); color: var(--primary-fg); padding: 9px 18px; }
 @media (hover: hover) and (pointer: fine) { .btn.primary:hover { background: var(--primary-bg); opacity: 0.92; } }
-.btn.danger, .btn.stop { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--tint-strong); }
-.btn.stop { margin-left: var(--s2); }
+.btn.danger { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--tint-strong); }
+/* Stop: red text and outline, next to the Transcript title, so it's always in the same place during a call */
+.btn.stop { background: transparent; color: var(--danger); box-shadow: inset 0 0 0 1px currentColor; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .btn.stop:hover { background: var(--tint); } }
+/* Buttons that can't be used during a call grey out in place instead of disappearing */
+.btn:disabled, .btn.disabled { opacity: 0.45; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .btn:disabled:hover, .btn.disabled:hover { background: transparent; } }
 .link { font: 500 var(--text-xs) var(--sans); color: var(--muted); background: none; border: 0; padding: 2px 4px; cursor: pointer; border-radius: 4px; }
 @media (hover: hover) and (pointer: fine) { .link:hover { color: var(--fg); background: var(--tint); } }
 .link:focus-visible { outline: 2px solid var(--glacier); outline-offset: 1px; }
@@ -153,6 +158,12 @@ input, select {
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s4); padding: 0 var(--s5) var(--s4); }
 .pane { position: relative; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); min-height: 0; display: flex; flex-direction: column; }
 .pane-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); padding: var(--s4) var(--s5) var(--s2); }
+/* Transcript header: title, Live with elapsed time, Stop on the left; talk time and the audio hint on the right */
+.call-head { align-items: center; flex-wrap: wrap; }
+.call-state { display: flex; align-items: center; gap: var(--s3); }
+.call-info { display: flex; align-items: center; gap: var(--s3); margin-left: auto; }
+.live-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 500; color: var(--live); font-variant-numeric: tabular-nums; }
+.live-tag[hidden] { display: none; }
 
 /* Transcript: the focal area. Large, left-aligned, no motion. */
 .transcript { flex: 1; overflow-y: auto; padding: var(--s2) var(--s5) var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
@@ -200,6 +211,10 @@ mark { background: var(--tint-strong); color: inherit; border-radius: 3px; paddi
 .questions { padding: 0 var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
 .ask-block > .fold > summary { padding: var(--s4) var(--s5) var(--s2); }
 .ask-block > .fold > summary .fold-title { font-size: var(--text-lg); }
+/* Ask now sits at the right end of the Next move title row, outside the clickable summary */
+.ask-block > .fold { position: relative; }
+.ask-now { position: absolute; top: var(--s4); right: var(--s5); }
+.ask-now[hidden] { display: none; }
 
 .q { padding: var(--s2) 0; position: relative; }
 .q .qtext { display: block; width: 100%; text-align: left; font: 500 var(--text-md)/1.4 var(--sans); color: var(--fg); background: none; border: 0; padding: 0; cursor: pointer; }
@@ -304,10 +319,15 @@ ul.rc-edit:empty { padding-left: 6px; }
 .lat-grid b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 2px; }
 .lat-actions { display: flex; gap: var(--s3); align-items: center; }
 
-/* Settings popover */
-.settings { position: relative; }
-.settings-panel { position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: 20; width: 320px; background: var(--surface); border-radius: var(--r-md); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); box-shadow: var(--shadow-pop); font-size: var(--text-sm); transform-origin: top right; }
+/* Header menus (Past calls, Settings): a panel that drops down under its button */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-panel { position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: 20; width: 320px; background: var(--surface); border-radius: var(--r-md); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); box-shadow: var(--shadow-pop); font-size: var(--text-sm); transform-origin: top right; }
 .settings-panel label { font-weight: 500; margin-top: var(--s1); }
+.calls-panel { width: 360px; max-height: min(70vh, 520px); overflow-y: auto; gap: var(--s1); }
+.calls-panel .muted { margin: 0 0 var(--s1); font-size: var(--text-xs); }
+.calls-panel .call-open { padding: var(--s2); }
 .setup { font-size: var(--text-xs); color: var(--muted); padding-top: var(--s2); display: flex; flex-direction: column; gap: 2px; }
 .setup .bad { color: var(--danger); }
 .setup .good { color: var(--muted); }
