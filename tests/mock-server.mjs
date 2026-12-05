@@ -31,7 +31,7 @@ export function start(port = 4322) {
         if (b.mode === 'answer') return setTimeout(() => j(/HBM/i.test(b.question) && b.excerpts.length ? { answerable: true, answer: 'Yes. Our product is built around HBM.', source: b.excerpts[0].name, support: 'product one-pager about HBM' } : { answerable: false }), 150);
         if (b.mode === 'coverage') return j({ covered: /measure success/i.test(b.said) ? ['g1'] : /pilot/i.test(b.said) ? b.items.filter((x) => String(x.id).startsWith('q')).slice(0, 1).map((x) => x.id) : [] });
         if (b.mode === 'notes') return j({ summary: 'Acme scales inference.', notes: { 'Pain points': ['Memory bandwidth limits long context'], 'Current tools and competitors': ['Evaluating CXL pooling'] }, signals: [{ type: 'competitor', label: 'CXL pooling', quote: 'evaluating CXL memory pooling' }] });
-        if (b.mode === 'recap') return j({ recap: 'Summary\nAcme is scaling inference.\nPain points\n- Memory bandwidth\nOpen questions\n- Decision maker' });
+        if (b.mode === 'recap') return j({ summary: 'Acme is scaling inference and evaluating memory pooling.', notes: { 'Pain points': ['Memory bandwidth limits long context'], 'Next steps': ['Send pilot proposal'] }, openQuestions: ['Confirm AMD MI300 support'] });
       }
       res.writeHead(404); return res.end('{}');
     }

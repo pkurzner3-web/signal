@@ -24,9 +24,9 @@ Live meeting copilot for the LTV final project. Signal transcribes a call with s
      - Click an item's question or term to see where it came up. Older items fold into **Earlier**.
    - **New dot**: anything that arrived in the last 10 seconds has a small dot beside it, so you can see what changed since you last looked.
    - **Guide questions**: ticks off recommended questions as you ask them.
-   - **Call notes**: pain points, people, tools and competitors, timeline and next steps (or strengths and concerns for interviews), updated as the call goes. Objections and competitor mentions get a small badge in the transcript.
+   - **Recap**: one section with the summary, call notes (pain points, people, tools and competitors, timeline and next steps, or strengths and concerns for interviews) and open questions. It fills in during the call; objections and competitor mentions also get a small badge in the transcript.
    - The header shows **talk time** (You vs the other side) and a small status message if the AI is retrying. Backup-model use shows only with **Show debug info** on.
-6. Click **Stop** when done. Signal writes a **recap**; **Copy as CRM notes** copies it.
+6. Click **Stop** when done. Next move and the live feed fold away and the **Recap** opens: Signal rewrites it from the full call and lists **Open questions** (what they asked that you didn't answer, and what you promised to send). Click any line to edit it; press Enter for a new bullet. Sections you edit are never overwritten. **Copy as CRM notes** copies it with your edits.
 
 Documents, briefs, the term map, guide questions and "I know this" terms are saved in your own browser only, separately for each call type.
 
@@ -71,7 +71,7 @@ Each shows p50 / p95 (typical and worst-case), plus request, retry, rate-limit, 
   - `concepts.txt`: concept cards
   - `questions.txt`: follow-up questions
   - `summary.txt`: call notes, objection and competitor signals
-  - `recap.txt`: the post-call recap
+  - `recap.txt`: the post-call recap (summary, notes and open questions)
   - `coverage.txt`: decides which guide or suggested questions you've asked
   - `answer.txt`: answers the other side's questions from your documents
 - **Call types and skills**: `skills/index.json` lists each call type (label, what the other side is called, document tags, note categories and skills). To add a skill, add a file to `skills/` and list it under a call type with `"on": true` or `false`. Skill format:

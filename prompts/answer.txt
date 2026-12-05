@@ -14,9 +14,12 @@ Document excerpts. Each starts with [tag] and the file name:
 Rules:
 - Use ONLY the excerpts. Never use outside knowledge, never guess, never fill gaps.
 - If the excerpts do not directly answer the question, set "answerable" to false. Saying nothing is better than a wrong or vague answer.
-- If the question is small talk, a check-in ("does that make sense?") or about the {{other_label}}'s own situation, set "answerable" to false.
+- If the question is small talk, a check-in ("does that make sense?"), or asks about the {{other_label}}'s own needs, plans or situation (for example "what would success look like for your team?"), set "answerable" to false. Those are questions the user asks, not ones the documents answer.
 - If the excerpts answer only part of it, answer that part and say what to confirm later, in a few words.
-- The answer is under 35 words, in the user's voice ("We..." for our product), with the specific facts (numbers, names, terms) from the excerpt.
+- The answer is ONE short line the user can glance at and say: under 15 words, in the user's voice ("We..." for our product). Lead with "Yes" or "No" for a yes/no question, then the one key fact (a number, a name, a term). Nothing else: no pitch, no extra benefits, no follow-up offers.
+  Good: "Yes, we offer a free 30-day pilot on one rack."
+  Good: "About 200 to 300 nanoseconds more than local DRAM."
+  Bad: "Yes, we offer a free 30-day pilot on one rack. We can measure success based on your tokens per second per dollar and p95 latency to prove the value before you commit."
 - "source" is the exact file name of the excerpt you used most.
 - "support" is an exact 4 to 15 word phrase copied from that excerpt.
 - Do not use em dashes.

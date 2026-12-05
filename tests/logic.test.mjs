@@ -88,3 +88,10 @@ test('chunkDocs and rankChunks find the passage that answers a question', () => 
   assert.match(L.rankChunks(chunks, 'How does it compare to Vantage Fabric?', 1)[0].name, /battlecard/);
   assert.equal(L.rankChunks(chunks, 'How are you doing today?', 3).length, 0, 'small talk matches nothing');
 });
+
+test('parseQuestions strips brackets the model puts around a question', () => {
+  const out = L.parseQuestions('1. [What would a successful pilot need to show?] :: They asked about trials :: "try it before we commit" :: 4\n2. [guide] Who approves new vendors? :: Not covered :: "loop in our VP" :: 3');
+  assert.equal(out[0].q, 'What would a successful pilot need to show?');
+  assert.equal(out[1].q, 'Who approves new vendors?');
+  assert.equal(out[1].guide, true);
+});

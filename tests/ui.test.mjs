@@ -105,6 +105,18 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     });
     assert.equal(await page.$eval('#nextMove .pill', (e) => e.textContent), 'Ask', 'after You reply, the next question takes the pinned cell');
     assert.ok(await page.$('#feed .item.answer'), 'the answer moves down to the feed');
+
+    // A question from a speaker who turns out to be You: once they're marked as You, its answer disappears
+    await page.evaluate(() => {
+      const s = window.__signal;
+      s.S.reqTimes = []; // fresh request budget for this step
+      const text = 'What does HBM cost per rack in the product one-pager?';
+      s.onTurn('file', { turn_order: 7, transcript: text, end_of_turn: true, words: text.split(' ').map((x, i) => ({ text: x, speaker: 'C', start: 40000 + i * 300, end: 40000 + i * 300 + 250 })) });
+    });
+    await page.waitForFunction(() => window.__signal.S.answers.list.some((a) => a.letter === 'C'), null, { timeout: 8000 });
+    await page.locator('.turn', { hasText: 'cost per rack' }).locator('.who').click();
+    assert.equal(await page.evaluate(() => window.__signal.S.answers.list.some((a) => a.letter === 'C')), false, 'answer to your own question removed');
+    await page.click('.turn .who >> nth=0'); // mark the original rep as You again
     assert.ok(calls.some((c) => c.mode === 'answer'), 'answer request sent');
 
     // You ask a guide question and the first suggested question
@@ -118,8 +130,28 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     await page.evaluate(() => { window.__signal.S.notesAt = 0; });
     await page.evaluate(() => document.getElementById('stopBtn').hidden = false);
     await page.click('#stopBtn');
-    await page.waitForFunction(() => !document.getElementById('recapWrap').hidden && /Summary/.test(document.getElementById('recap').textContent), null, { timeout: 10000 });
+    // One Recap: summary, notes and open questions; the live feed folds away
+    await page.waitForFunction(() => /AMD/.test(document.querySelector('#recapBody [data-key="open"]').textContent), null, { timeout: 10000 });
+    assert.equal(await page.$eval('#recapDetails', (e) => e.open), true, 'recap opens after the call');
+    assert.equal(await page.$eval('#feedDetails', (e) => e.open), false, 'live feed folds after the call');
+    assert.equal(await page.$eval('#nextDetails', (e) => e.open), false, 'Next move folds after the call');
+    assert.match(await page.$eval('#recapBody [data-key="summary"]', (e) => e.textContent), /scaling inference/);
+    assert.match(await page.$eval('#recapBody [data-key="Pain points"]', (e) => e.textContent), /Memory bandwidth/);
     assert.ok(await page.$('.badge'), 'competitor badge shown in transcript');
+
+    // Edit a line inline; the copy text uses the edit
+    await page.click('#recapBody [data-key="Next steps"] li');
+    await page.keyboard.press('End');
+    await page.keyboard.type(' by Friday');
+    assert.match(await page.evaluate(() => window.__signal.exportSession().recap), /- Send pilot proposal by Friday/);
+
+    // Text that arrives after Stop does not start new questions ("thinking…" stays off)
+    await page.evaluate(() => {
+      const text = 'One last thing, does it support AMD servers as well?';
+      window.__signal.onTurn('file', { turn_order: 9, transcript: text, end_of_turn: true, words: text.split(' ').map((x, i) => ({ text: x, speaker: 'B', start: 60000 + i * 300, end: 60000 + i * 300 + 250 })) });
+    });
+    await page.waitForTimeout(1500);
+    assert.equal(await page.$eval('#qState', (e) => e.textContent), '', 'no thinking after the call');
 
     // Export contains the essentials
     const exp = await page.evaluate(() => window.__signal.exportSession());

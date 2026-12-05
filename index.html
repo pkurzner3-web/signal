@@ -84,16 +84,20 @@
 
       <section class="pane side" aria-label="Live help">
         <div class="block ask-block">
-          <div class="pane-head"><h2>Next move</h2><span class="hint" id="qState"></span></div>
-          <div id="nextMove" class="next-move" aria-live="polite"><p class="empty-small">Your next question, or how to answer theirs, appears here when the other side stops talking.</p></div>
-          <p class="alt-label" id="altLabel" hidden>Or ask</p>
-          <div id="questions" class="questions"></div>
-          <details class="history" id="qHistoryWrap" hidden><summary>Earlier questions</summary><div id="qHistory"></div></details>
+          <details id="nextDetails" class="fold" open>
+            <summary><span class="fold-title">Next move</span> <span class="hint" id="qState"></span></summary>
+            <div id="nextMove" class="next-move" aria-live="polite"><p class="empty-small">Your next question, or how to answer theirs, appears here when the other side stops talking.</p></div>
+            <p class="alt-label" id="altLabel" hidden>Or ask</p>
+            <div id="questions" class="questions"></div>
+            <details class="history" id="qHistoryWrap" hidden><summary>Earlier questions</summary><div id="qHistory"></div></details>
+          </details>
         </div>
         <div class="block feed-block">
-          <div class="pane-head"><h2>Live feed</h2><span class="hint" id="feedState"></span></div>
-          <div id="feed" class="feed" aria-live="polite"><p class="empty-small">Answers to their questions and quick definitions show up here, newest first.</p></div>
-          <details class="history" id="feedHistoryWrap" hidden><summary>Earlier <span id="feedHistoryCount" class="count"></span></summary><div id="feedHistory"></div></details>
+          <details id="feedDetails" class="fold" open>
+            <summary><span class="fold-title">Live feed</span> <span class="hint" id="feedState"></span></summary>
+            <div id="feed" class="feed" aria-live="polite"><p class="empty-small">Answers to their questions and quick definitions show up here, newest first.</p></div>
+            <details class="history" id="feedHistoryWrap" hidden><summary>Earlier <span id="feedHistoryCount" class="count"></span></summary><div id="feedHistory"></div></details>
+          </details>
         </div>
         <div class="block guide-block" id="guideBlock" hidden>
           <details id="guideDetails" class="fold">
@@ -101,14 +105,11 @@
             <ul id="guideList" class="guide-list"></ul>
           </details>
         </div>
-        <div class="block notes-block">
-          <details id="notesDetails" class="fold">
-            <summary><span class="fold-title">Call notes</span> <span class="hint" id="notesHint">Updates as the call goes</span></summary>
-            <div id="notes" class="notes"><p class="empty-small">Pain points, people, tools and next steps appear here during the call.</p></div>
-            <div id="recapWrap" class="recap" hidden>
-              <div class="recap-head"><h3>Recap</h3><button id="copyRecap" class="btn small" type="button">Copy as CRM notes</button></div>
-              <pre id="recap"></pre>
-            </div>
+        <div class="block recap-block">
+          <details id="recapDetails" class="fold">
+            <summary><span class="fold-title">Recap</span> <span class="hint" id="recapHint">Fills in as the call goes</span></summary>
+            <div id="recapBody" class="recap-body"></div>
+            <div class="recap-actions"><span class="hint">Click any line to edit it.</span><button id="copyRecap" class="btn small" type="button">Copy as CRM notes</button></div>
           </details>
         </div>
       </section>

@@ -65,7 +65,7 @@ export async function POST(request) {
       const { model, fallback, data } = await geminiJson({ tier: 'fast', prompt, maxTokens: 300, temperature: 0, prefer });
       const names = excerpts.map((x) => x.name);
       const source = names.find((n) => n === str(data.source, 120)) || names.find((n) => n.toLowerCase() === String(data.source || '').trim().toLowerCase());
-      const answer = str(data.answer, 400).trim();
+      const answer = str(data.answer, 200).trim();
       if (!data.answerable || !answer || !source) return json({ model, fallback, answerable: false });
       return json({ model, fallback, answerable: true, answer, source, support: str(data.support, 200) });
     }
@@ -104,15 +104,23 @@ export async function POST(request) {
     }
 
     if (b.mode === 'recap') {
+      // Structured, so each section can be edited on its own in the app.
       const cats = list(b.categories).slice(0, 8).map((c) => str(c, 40));
+      const lines = (v) => (list(v).length ? list(v).slice(0, 20).map((q) => '- ' + clip(q, 240)).join('\n') : '(none)');
       const prompt = fill(await loadPrompt('recap'), {
         ...common,
-        note_headings: cats.join(', '),
+        note_keys: cats.map((c) => JSON.stringify(c) + ': []').join(', '),
+        their_questions: lines(b.theirQuestions),
+        doc_answered: lines(b.docAnswered),
+        summary: clip(b.summary, 1500),
         notes: clip(JSON.stringify(b.notes || {}), 4000),
         transcript: clip(b.transcript, 40000),
       });
-      const { model, fallback, text } = await geminiText({ tier: 'smart', prompt, maxTokens: 700, temperature: 0.2, prefer });
-      return json({ model, fallback, recap: text.trim() });
+      const { model, fallback, data } = await geminiJson({ tier: 'smart', prompt, maxTokens: 1200, temperature: 0.2, prefer });
+      const notes = {};
+      cats.forEach((c) => { notes[c] = list(data.notes && data.notes[c]).map((x) => str(x, 160)).filter(Boolean).slice(0, 10); });
+      const openQuestions = list(data.open_questions).map((x) => str(x, 160)).filter(Boolean).slice(0, 10);
+      return json({ model, fallback, summary: str(data.summary, 1200), notes, openQuestions });
     }
 
     return json({ error: 'Unknown mode.' }, 400);

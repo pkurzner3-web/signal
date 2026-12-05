@@ -161,6 +161,7 @@
       let body = m[2].trim();
       const guide = /^\[guide\]\s*/i.test(body);
       body = body.replace(/^\[guide\]\s*/i, '');
+      body = body.replace(/^\[([^\]]+)\](?=\s*(::|$))/, '$1'); // the model sometimes wraps the question itself in brackets
       const parts = body.split('::').map((p) => p.trim());
       const scoreRaw = parts.length >= 4 ? parts[3] : '';
       const score = Number((scoreRaw.match(/[1-5]/) || [])[0]) || 3;

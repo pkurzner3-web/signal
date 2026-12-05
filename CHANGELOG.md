@@ -16,6 +16,13 @@
 - **Speaker colors:** in the transcript, each speaker's name and a thin bar beside their words get their own color (You in blue, then purple, rose, teal and brown for others).
 - **Mark yourself reminder:** when speakers come from one feed (test file, or a tab without your mic), a note above the transcript asks you to click your name, for up to 60 seconds or until you do. Speaker names are underlined meanwhile.
 - **Local testing:** `npm run dev` runs the app and its API on your laptop with keys from `.env.local` (see `.env.local.example`).
+- **Help panel no longer overlaps:** sections keep their natural height and the column scrolls; Next move stays pinned at the top while the feed scrolls under it.
+- **One-line answers:** answers are now a glanceable line under 15 words ("Yes, our 30-day pilot is free."), with no pitch or extras. Dismiss on answers appears on hover, like Pin and Dismiss on questions.
+- **No answers to your own questions:** when you mark a speaker as You, any answers Signal made for that speaker's questions are removed.
+- Questions the AI wraps in [brackets] are cleaned up.
+- **One Recap instead of call notes plus recap:** a single section holds the summary, the call notes and open questions. It fills in during the call and is rewritten once after it. Every line is editable inline; sections the rep edits are never overwritten; Copy as CRM notes uses the edits.
+- **Open questions:** the recap lists what the other side asked that wasn't answered in the call, plus anything the rep promised to check or send. Signal passes the questions it detected, and which ones it answered on screen, to the recap prompt.
+- **After the call:** Next move and the live feed fold away, the Recap opens, and "thinking…" no longer lingers (text that arrives after Stop doesn't start new questions or answers).
 - **Less noise:** "Using backup model" shows only with Show debug info on.
 - **Narrow windows:** fixed help sections overlapping each other when Signal is in a half-screen window.
 
