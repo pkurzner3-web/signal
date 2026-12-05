@@ -13,8 +13,14 @@ Document excerpts. Each starts with [tag] and the file name:
 
 Rules:
 - Use ONLY the excerpts. Never use outside knowledge, never guess, never fill gaps.
-- If the excerpts do not directly answer the question, set "answerable" to false. Saying nothing is better than a wrong or vague answer.
-- If the question is small talk, a check-in ("does that make sense?"), or asks about the {{other_label}}'s own needs, plans or situation (for example "what would success look like for your team?"), set "answerable" to false. Those are questions the user asks, not ones the documents answer.
+- If the question is small talk, a check-in ("does that make sense?"), or asks about the {{other_label}}'s own needs, plans or situation (for example "what would success look like for your team?"), it is not for the documents. Return {"answerable": false, "reason": "not_for_docs"}. Those are questions the user asks, not ones the documents answer.
+- If the question is one the user is expected to answer (about the user's product, company, pricing, support, roadmap or technical details) but the excerpts do not directly answer it, return {"answerable": false, "reason": "not_in_docs"} with:
+  - "say": one line the user can say to hold the point without guessing, under 15 words. Name the specific thing and commit to following up. No facts, no promises about the answer.
+    Good: "Let me confirm AMD MI300 support and get back to you today."
+    Good: "I want to give you the exact answer on SOC 2. I'll follow up."
+    Vary the wording; don't open every line with "Good question".
+  - "follow_up": the thing to resolve, under 8 words (e.g. "Confirm AMD MI300 support").
+  Saying "I'll confirm" is better than a wrong or vague answer.
 - If the excerpts answer only part of it, answer that part and say what to confirm later, in a few words.
 - The answer is ONE short line the user can glance at and say: under 15 words, in the user's voice ("We..." for our product). Lead with "Yes" or "No" for a yes/no question, then the one key fact (a number, a name, a term). Nothing else: no pitch, no extra benefits, no follow-up offers.
   Good: "Yes, we offer a free 30-day pilot on one rack."
@@ -24,7 +30,7 @@ Rules:
 - "support" is an exact 4 to 15 word phrase copied from that excerpt.
 - Do not use em dashes.
 
-Return JSON only:
+Return JSON only, one of:
 {"answerable": true, "answer": "...", "source": "file name", "support": "..."}
-or
-{"answerable": false}
+{"answerable": false, "reason": "not_in_docs", "say": "...", "follow_up": "..."}
+{"answerable": false, "reason": "not_for_docs"}

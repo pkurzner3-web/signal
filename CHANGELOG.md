@@ -1,5 +1,11 @@
 # Changelog
 
+## Dec 5, 2026: not in your docs, and past calls
+- **Not in docs:** when the other side asks something the rep is expected to answer (product, pricing, support, roadmap) and the documents don't cover it, Next move shows an outlined gray **Not in docs** tag, their question, and one line to hold the point without guessing ("Let me confirm AMD MI300 support and get back to you today."). It follows the Answer rules: pinned until You reply or 45 seconds, then into the live feed. The question goes into the Recap's Open questions unless the rep clearly answered it in the call. Small talk and questions about the other side's own situation still get nothing. Questions that share no words with the documents are now checked too, so these can be caught. (`prompts/answer.txt`, `prompts/recap.txt`, `api/analyze.js`, `app.js`)
+- **Past calls:** every call saves itself in this browser as it happens (transcript, who was marked You, the live feed, and the Recap with edits). **Past calls** in the header lists the last 30 by name, with date, length, and whether it was an audio file. Opening one shows it in the after-call layout with a bar above the transcript; edits to its Recap are saved and Copy as CRM notes works. A call cut off by a refresh or crash is listed as "Ended early", and opening it writes the missing recap. Delete asks once more before removing a call. Nothing is sent anywhere new. (`app.js`, `index.html`, `styles.css`)
+- **Call name:** the Recap starts with a Call name the AI suggests after the call ("Acme: CXL pooling pilot"). Click it to rename; Enter saves. A name the rep types is never overwritten, and it labels the call in Past calls.
+- The export has a `notInDocs` list; `docAnswers` holds only real answers.
+
 ## Dec 5, 2026: answers from documents (PRD P1)
 - **From your docs:** when the other side asks a question, Signal finds the matching passages in the uploaded documents and shows a short answer to say out loud plus the source file. No matching passage or no clear answer means no card. Answers that would arrive after 30 seconds are dropped. (`logic.js` `findQuestion`, `chunkDocs`, `rankChunks`; `prompts/answer.txt`; `api/analyze.js` mode `answer`; `app.js`)
 - Answers appear in the export (`docAnswers`), the debug readout ("Answer from docs") and eval moment coverage.

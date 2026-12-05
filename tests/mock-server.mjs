@@ -14,7 +14,7 @@ export function start(port = 4322) {
     if (u.pathname.startsWith('/api/')) {
       let body = ''; for await (const c of req) body += c;
       const b = body ? JSON.parse(body) : {};
-      calls.push({ path: u.pathname, mode: b.mode });
+      calls.push({ path: u.pathname, mode: b.mode, notInDocs: b.notInDocs || [] });
       const j = (o, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
       if (req.headers['x-passcode'] !== 'test123') return j({ error: 'Wrong passcode.' }, 401);
       if (u.pathname === '/api/auth') return j({ ok: true, assemblyai: true, gemini: true, models: { fast: 'gemini-x-flash-lite', smart: 'gemini-x-flash' }, problem: null });
@@ -28,10 +28,12 @@ export function start(port = 4322) {
           const t = '1. What would CXL pooling need to prove in a pilot? :: They named CXL pooling; probe criteria :: "evaluating CXL memory pooling" :: 5\n2. How is memory bandwidth limiting you today? :: They called bandwidth the bottleneck :: "memory bandwidth is the bottleneck" :: 4\n3. Who else weighs in on hardware choices? :: No decision maker named yet :: "across three regions" :: 3\n';
           let i = 0; const iv = setInterval(() => { res.write(t.slice(i, i + 20)); i += 20; if (i >= t.length) { clearInterval(iv); res.end(); } }, 40); return;
         }
-        if (b.mode === 'answer') return setTimeout(() => j(/HBM/i.test(b.question) && b.excerpts.length ? { answerable: true, answer: 'Yes. Our product is built around HBM.', source: b.excerpts[0].name, support: 'product one-pager about HBM' } : { answerable: false }), 150);
+        if (b.mode === 'answer') return setTimeout(() => j(/HBM/i.test(b.question) && b.excerpts.length ? { answerable: true, answer: 'Yes. Our product is built around HBM.', source: b.excerpts[0].name, support: 'product one-pager about HBM' }
+          : /AMD/i.test(b.question) ? { answerable: false, notInDocs: true, say: 'Good question. Let me confirm AMD MI300 support and follow up today.', followUp: 'Confirm AMD MI300 support' }
+          : { answerable: false }), 150);
         if (b.mode === 'coverage') return j({ covered: /measure success/i.test(b.said) ? ['g1'] : /pilot/i.test(b.said) ? b.items.filter((x) => String(x.id).startsWith('q')).slice(0, 1).map((x) => x.id) : [] });
         if (b.mode === 'notes') return j({ summary: 'Acme scales inference.', notes: { 'Pain points': ['Memory bandwidth limits long context'], 'Current tools and competitors': ['Evaluating CXL pooling'] }, signals: [{ type: 'competitor', label: 'CXL pooling', quote: 'evaluating CXL memory pooling' }] });
-        if (b.mode === 'recap') return j({ summary: 'Acme is scaling inference and evaluating memory pooling.', notes: { 'Pain points': ['Memory bandwidth limits long context'], 'Next steps': ['Send pilot proposal'] }, openQuestions: ['Confirm AMD MI300 support'] });
+        if (b.mode === 'recap') return j({ title: 'Acme: CXL pooling pilot', summary: 'Acme is scaling inference and evaluating memory pooling.', notes: { 'Pain points': ['Memory bandwidth limits long context'], 'Next steps': ['Send pilot proposal'] }, openQuestions: Array.isArray(b.notInDocs) ? b.notInDocs : [] });
       }
       res.writeHead(404); return res.end('{}');
     }

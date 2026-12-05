@@ -119,6 +119,18 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     await page.click('.turn .who >> nth=0'); // mark the original rep as You again
     assert.ok(calls.some((c) => c.mode === 'answer'), 'answer request sent');
 
+    // A question for You that the documents don't cover: "Not in docs" with a line to hold the point
+    await page.evaluate(() => {
+      const s = window.__signal;
+      s.S.reqTimes = [];
+      const text = 'Does it support AMD servers too?';
+      s.onTurn('file', { turn_order: 8, transcript: text, end_of_turn: true, words: text.split(' ').map((x, i) => ({ text: x, speaker: 'B', start: 45000 + i * 300, end: 45000 + i * 300 + 250 })) });
+    });
+    await page.waitForSelector('#nextMove .item.answer.gap', { timeout: 8000 });
+    assert.equal(await page.$eval('#nextMove .gap .pill', (e) => e.textContent), 'Not in docs');
+    assert.match(await page.$eval('#nextMove .gap .ans', (e) => e.textContent), /confirm AMD MI300 support/i);
+    assert.equal(await page.$eval('#nextMove .gap .src', (e) => e.textContent), 'In your recap if still open');
+
     // You ask a guide question and the first suggested question
     await page.evaluate(() => {
       const s = window.__signal;
@@ -157,6 +169,43 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     const exp = await page.evaluate(() => window.__signal.exportSession());
     assert.ok(exp.transcript.length >= 3 && exp.questionsShown.length >= 3 && exp.recap);
     assert.equal(exp.docAnswers.length, 1, 'answers are in the export');
+    assert.equal(exp.notInDocs.length, 1, 'questions not in the docs are in the export');
+    assert.ok(calls.some((c) => c.mode === 'recap' && c.notInDocs.includes('Confirm AMD MI300 support')), 'recap is told what was not in the docs');
+
+    // Past calls: the call saved itself, survives a reload, and reopens with the rep's edits
+    await page.evaluate(() => window.__signal.saveCall());
+    await page.click('#callsBtn');
+    assert.equal(await page.$eval('#callList .call-title', (e) => e.textContent), 'Acme: CXL pooling pilot', 'the recap names the call');
+    await page.click('#closeCalls');
+    // The rep renames the call in the Recap; the AI never overwrites it
+    assert.equal(await page.$eval('#recapBody [data-key="title"]', (e) => e.textContent), 'Acme: CXL pooling pilot');
+    await page.click('#recapBody [data-key="title"]');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('Acme intro with Dana');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.$eval('#recapBody [data-key="title"]', (e) => e.textContent), 'Acme intro with Dana', 'Enter ends the name, no new line');
+    await page.click('#callsBtn');
+    assert.equal(await page.$eval('#callList .call-title', (e) => e.textContent), 'Acme intro with Dana', 'the new name shows in Past calls');
+    await page.reload();
+    await page.waitForSelector('#app:not([hidden])');
+    await page.click('#callsBtn');
+    await page.click('#callList .call-open');
+    assert.equal(await page.$eval('#pastBar', (e) => e.hidden), false, 'a bar says which past call is on screen');
+    assert.equal(await page.$eval('#pastTitle', (e) => e.textContent), 'Acme intro with Dana');
+    assert.ok((await page.$$('.turn')).length >= 5, 'transcript is back');
+    assert.equal(await page.$eval('.turn .who', (e) => e.textContent), 'You', 'who was marked as You is kept');
+    assert.match(await page.$eval('#recapBody [data-key="Next steps"]', (e) => e.textContent), /by Friday/, 'recap edits are kept');
+    assert.match(await page.$eval('#recapBody [data-key="open"]', (e) => e.textContent), /AMD/);
+    assert.equal(await page.$eval('#nextDetails', (e) => e.open), false, 'opens in the after-call layout');
+    assert.match(await page.evaluate(() => window.__signal.exportSession().recap), /by Friday/, 'Copy as CRM notes uses the saved edits');
+    // Removing a call asks once more first
+    await page.click('#callsBtn');
+    await page.click('#callList .call-del');
+    assert.equal(await page.$$eval('#callList .call', (els) => els.length), 1, 'first click only asks');
+    await page.click('#callList .call-del');
+    assert.match(await page.$eval('#callList', (e) => e.textContent), /No saved calls yet/);
+    assert.equal(await page.$eval('#pastBar', (e) => e.hidden), true, 'removing the call on screen clears it');
+
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

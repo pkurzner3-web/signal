@@ -66,7 +66,12 @@ export async function POST(request) {
       const names = excerpts.map((x) => x.name);
       const source = names.find((n) => n === str(data.source, 120)) || names.find((n) => n.toLowerCase() === String(data.source || '').trim().toLowerCase());
       const answer = str(data.answer, 200).trim();
-      if (!data.answerable || !answer || !source) return json({ model, fallback, answerable: false });
+      if (!data.answerable || !answer || !source) {
+        // A question for the user that the documents don't cover: a line to hold the point, never a guess.
+        const say = str(data.say, 160).trim();
+        if (data.reason === 'not_in_docs' && say) return json({ model, fallback, answerable: false, notInDocs: true, say, followUp: str(data.follow_up, 100).trim() });
+        return json({ model, fallback, answerable: false });
+      }
       return json({ model, fallback, answerable: true, answer, source, support: str(data.support, 200) });
     }
 
@@ -112,6 +117,7 @@ export async function POST(request) {
         note_keys: cats.map((c) => JSON.stringify(c) + ': []').join(', '),
         their_questions: lines(b.theirQuestions),
         doc_answered: lines(b.docAnswered),
+        not_in_docs: lines(b.notInDocs),
         summary: clip(b.summary, 1500),
         notes: clip(JSON.stringify(b.notes || {}), 4000),
         transcript: clip(b.transcript, 40000),
@@ -120,7 +126,7 @@ export async function POST(request) {
       const notes = {};
       cats.forEach((c) => { notes[c] = list(data.notes && data.notes[c]).map((x) => str(x, 160)).filter(Boolean).slice(0, 10); });
       const openQuestions = list(data.open_questions).map((x) => str(x, 160)).filter(Boolean).slice(0, 10);
-      return json({ model, fallback, summary: str(data.summary, 1200), notes, openQuestions });
+      return json({ model, fallback, title: str(data.title, 80).trim(), summary: str(data.summary, 1200), notes, openQuestions });
     }
 
     return json({ error: 'Unknown mode.' }, 400);

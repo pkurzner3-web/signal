@@ -15,7 +15,8 @@ Live meeting copilot for the LTV final project. Signal transcribes a call with s
 5. During the call:
    - **Transcript**: live text appears in a lighter tone until it's final. A new block starts when the speaker changes or after a pause. If you scroll up, **Jump to live** brings you back.
    - **Next move** (pinned at the top): one highlighted cell that says what to do now.
-     - **Answer**: when the other side asks a question your uploaded documents answer ("Does it work with vLLM?"), a short answer you can say and the file it came from. It stays here until you reply (or 45 seconds), then moves down to the live feed. If the documents don't cover the question, nothing appears. Works as soon as documents are added; Prepare is not required.
+     - **Answer**: when the other side asks a question your uploaded documents answer ("Does it work with vLLM?"), a short answer you can say and the file it came from. It stays here until you reply (or 45 seconds), then moves down to the live feed. Works as soon as documents are added; Prepare is not required.
+     - **Not in docs**: when they ask something you'd be expected to answer (your product, pricing, support) and the documents don't cover it, a line to hold the point without guessing ("Let me confirm AMD MI300 support and get back to you today."). It goes into the Recap's Open questions unless you answer it in the call. Small talk and questions about their own situation get nothing.
      - **Ask**: otherwise, the best follow-up question, with a short reason tied to what was said. Click it to see the words it builds on.
      - Under it, **Or ask** (or **Then ask** while an answer is pinned) lists the other questions, one line each; hover for the reason, **Pin** or **Dismiss**. The top question only changes when a clearly better one comes along. When you ask a suggested question, it moves to **Earlier questions** marked Asked.
    - **Live feed** (under Next move, newest first), with a tag on each item:
@@ -26,9 +27,10 @@ Live meeting copilot for the LTV final project. Signal transcribes a call with s
    - **Guide questions**: ticks off recommended questions as you ask them.
    - **Recap**: one section with the summary, call notes (pain points, people, tools and competitors, timeline and next steps, or strengths and concerns for interviews) and open questions. It fills in during the call; objections and competitor mentions also get a small badge in the transcript.
    - The header shows **talk time** (You vs the other side) and a small status message if the AI is retrying. Backup-model use shows only with **Show debug info** on.
-6. Click **Stop** when done. Next move and the live feed fold away and the **Recap** opens: Signal rewrites it from the full call and lists **Open questions** (what they asked that you didn't answer, and what you promised to send). Click any line to edit it; press Enter for a new bullet. Sections you edit are never overwritten. **Copy as CRM notes** copies it with your edits.
+6. Click **Stop** when done. Next move and the live feed fold away and the **Recap** opens: Signal names the call (click **Call name** to rename it), rewrites the recap from the full call and lists **Open questions** (what they asked that you didn't answer, and what you promised to send). Click any line to edit it; press Enter for a new bullet. Sections you edit are never overwritten. **Copy as CRM notes** copies it with your edits.
+7. **Past calls** (header) lists your recent calls. Each call saves itself as it happens, so a refresh or a forgotten copy loses nothing. Open one to read the transcript, edit its Recap and copy the CRM notes. **Close** on the bar above the transcript clears the screen; **Delete** in the list removes a call for good. Signal keeps the last 30.
 
-Documents, briefs, the term map, guide questions and "I know this" terms are saved in your own browser only, separately for each call type.
+Documents, briefs, the term map, guide questions, "I know this" terms and past calls are saved in your own browser only (documents and the rest separately for each call type). Clearing the browser's site data, or switching browsers or laptops, starts fresh.
 
 ## Debug info and session export
 

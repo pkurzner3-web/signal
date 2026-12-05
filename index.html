@@ -39,6 +39,7 @@
         <input id="testFile" type="file" accept="audio/*,video/*" hidden>
         <button id="askBtn" class="btn" type="button" title="Get new questions now">Ask now</button>
         <button id="docsBtn" class="btn" type="button">Call setup <span id="docCount" class="count">0</span></button>
+        <button id="callsBtn" class="btn" type="button">Past calls</button>
         <details class="settings">
           <summary class="btn">Settings</summary>
           <div class="settings-panel">
@@ -68,6 +69,10 @@
     <main class="main">
       <section class="pane transcript-pane" aria-label="Transcript">
         <div class="pane-head"><h2>Transcript</h2><span class="hint" id="sourceHint">Use headphones on live calls</span></div>
+        <div id="pastBar" class="past-bar" hidden>
+          <p><b id="pastTitle"></b> <span id="pastWhen"></span></p>
+          <button id="pastClose" class="link" type="button">Close</button>
+        </div>
         <div id="youHint" class="you-hint" role="status" hidden>
           <p><b>Click your name below to mark yourself as You.</b> Signal only knows when you've replied once you do.</p>
           <button id="youHintClose" class="link" type="button">Got it</button>
@@ -124,6 +129,16 @@
       </div>
     </footer>
   </div>
+
+  <!-- Past calls drawer -->
+  <aside id="callsDrawer" class="drawer" hidden aria-label="Past calls">
+    <div class="drawer-head">
+      <h2>Past calls</h2>
+      <button id="closeCalls" class="btn small" type="button">Close</button>
+    </div>
+    <p class="muted">Calls save themselves as they happen, in this browser only. Open one to see the transcript, edit the Recap and copy your CRM notes.</p>
+    <ul id="callList" class="call-list"></ul>
+  </aside>
 
   <!-- Call setup drawer -->
   <aside id="drawer" class="drawer" hidden aria-label="Call setup">

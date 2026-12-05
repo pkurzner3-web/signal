@@ -29,6 +29,7 @@
     answerMaxAgeMs: 30000,                       //   drop an answer that would arrive later than this (the delayed tier)
     answerHoldMs: 45000,                         //   keep a fresh answer pinned as the next move until You reply, or this long
     newForMs: 10000,                             // items show a small New dot for this long
+    keepCalls: 30,                               // past calls saved in this browser; the oldest go first
   };
 
   const params = new URLSearchParams(location.search);
@@ -98,6 +99,7 @@
    'contextMode qModel qGap debugToggle setupStatus logoutBtn stopBtn testAudio transcript transcriptEmpty sourceHint jumpLive questions qState ' +
    'youHint youHintClose nextMove altLabel feed feedState feedHistoryWrap feedHistoryCount feedHistory qHistoryWrap qHistory guideBlock guideDetails guideCount guideList nextDetails feedDetails recapDetails recapHint recapBody copyRecap ' +
    'debugBar latGrid modelInfo copyLog exportBtn drawer closeDrawer setupIntro skillList ' +
+   'callsBtn callsDrawer closeCalls callList pastBar pastTitle pastWhen pastClose ' +
    'docHelp docTag docFiles docList prepareBtn prepareMsg otherBriefLabel otherBrief ourBriefLabel ourBrief checklistCount checklistText termCount termList')
     .split(' ').forEach((id) => { els[id] = $(id); });
 
@@ -392,6 +394,7 @@
     }
     S.turns.forEach((t) => { if (t.src === src) renderTurn(t); });
     recomputeTalk();
+    scheduleSave();
   }
 
   // ---------- "Mark yourself as You" reminder ----------
@@ -664,17 +667,22 @@
     setRunningUi(false);
     if (wasRunning) {
       S.endedAt = Date.now();
-      // After the call, the recap is the job: fold the live feed away and bring the recap up.
-      const n = els.feed.querySelectorAll('.item').length + els.feedHistory.querySelectorAll('.item').length;
-      els.nextDetails.open = false;
-      els.feedDetails.open = false;
-      els.feedState.textContent = n ? n + ' item' + (n === 1 ? '' : 's') : '';
-      els.app.classList.add('ended');
-      els.recapDetails.open = true;
-      els.recapDetails.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      showEnded();
       info(msg || 'Stopped.');
+      saveCall();
       finishCall();
     }
+  }
+
+  // After the call, the recap is the job: fold Next move and the live feed away and bring the recap up.
+  function showEnded() {
+    const n = els.feed.querySelectorAll('.item').length + els.feedHistory.querySelectorAll('.item').length;
+    els.nextDetails.open = false;
+    els.feedDetails.open = false;
+    els.feedState.textContent = n ? n + ' item' + (n === 1 ? '' : 's') : '';
+    els.app.classList.add('ended');
+    els.recapDetails.open = true;
+    els.recapDetails.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   function setRunningUi(on) {
@@ -682,6 +690,7 @@
     els.testLabel.hidden = on;
     els.stopBtn.hidden = !on;
     els.meetingType.disabled = on;
+    els.callsBtn.hidden = on;
     els.liveDot.classList.toggle('live', on);
     if (on) { els.app.classList.remove('ended'); els.nextDetails.open = true; els.feedDetails.open = true; els.recapDetails.open = false; }
     if (!on && S.checklist.length) els.guideDetails.open = true;
@@ -689,6 +698,9 @@
   }
 
   function resetSession() {
+    if (S.saveTimer) saveCall(); // finish saving the call on screen before clearing it
+    S.callId = null;
+    els.pastBar.hidden = true;
     S.sourcesUsed = [];
     S.turns.clear();
     S.finals = [];
@@ -893,6 +905,7 @@
 
   function onFinalTurn(t) {
     S.finals.push(t);
+    scheduleSave();
     answerHandled(t);
     const t0 = now();
     conceptsFor(t, t0);
@@ -912,7 +925,7 @@
   }
   function recomputeTalk() {
     S.talk = { you: 0, other: 0 };
-    S.finals.forEach((t) => (t.words || []).forEach((w) => {
+    S.finals.forEach((t) => ((t.words && t.words.length) ? t.words : (t.blocks || [])).forEach((w) => {
       const d = Math.max(0, (w.end || 0) - (w.start || 0));
       if (isYou(t.src, w.speaker || t.speaker)) S.talk.you += d; else S.talk.other += d;
     }));
@@ -1107,7 +1120,8 @@
 
   // ---------- Answers from documents ----------
   // When the other side asks a question, find the best passages in the uploaded documents
-  // and ask the AI for a short answer the user can say. No matching passage or no clear answer: no card.
+  // and ask the AI for a short answer the user can say. A question for the user that the documents
+  // don't cover gets a "Not in docs" card with a line to hold the point; anything else gets no card.
   function docChunks() {
     if (!S.chunks) S.chunks = L.chunkDocs(S.docs, CONFIG.answerChunkChars);
     return S.chunks;
@@ -1122,10 +1136,11 @@
       if (S.answers.asked.some((q) => L.similarity(q, question) > 0.8)) return;
       const chunks = docChunks();
       const ranked = L.rankChunks(chunks, question + ' ' + b.text.slice(-300), chunks.length);
-      if (!ranked.length) return; // nothing in the documents shares a word with the question
-      // Small documents: send every passage, best match first. Large ones: only the best few.
+      // Small documents: send every passage, best match first. Large ones: only the best few
+      // (or the opening passages when nothing matches, so the AI can still say it's not in the docs).
       const small = chunks.length <= CONFIG.answerPassages * 2;
-      const passages = small ? ranked.concat(chunks.filter((c) => !ranked.some((r) => r.text === c.text))) : ranked.slice(0, CONFIG.answerPassages);
+      const passages = small ? ranked.concat(chunks.filter((c) => !ranked.some((r) => r.text === c.text))) : (ranked.length ? ranked : chunks).slice(0, CONFIG.answerPassages);
+      if (!passages.length) return;
       S.answers.asked.push(question);
       S.answers.pending = { question, passages, t0, lineId: t.key + '#' + i, wall: Date.now(), src: t.src, letter: b.speaker };
       pumpAnswers();
@@ -1150,10 +1165,13 @@
         excerpts: job.passages.map((p) => ({ name: p.name, tag: tagInfo(p.tag).label, text: p.text })),
       }, { priority: 'high' });
       const ms = now() - job.t0;
-      if (d.answerable && ms <= CONFIG.answerMaxAgeMs) {
+      if ((d.answerable || d.notInDocs) && ms <= CONFIG.answerMaxAgeMs) {
         const q = L.findQuote(allLines().map((l) => ({ id: l.id, text: l.text })), job.question);
         if (isYou(job.src, job.letter)) return; // marked as You while the AI was answering: it was your own question
-        S.answers.list.unshift({ question: job.question, answer: d.answer, source: d.source, support: d.support || '', src: job.src, letter: job.letter, at: callMs(), born: Date.now(), ms: Math.round(ms), ref: q || null });
+        const base = { question: job.question, src: job.src, letter: job.letter, at: callMs(), born: Date.now(), ms: Math.round(ms), ref: q || null };
+        S.answers.list.unshift(d.answerable
+          ? { ...base, answer: d.answer, source: d.source, support: d.support || '' }
+          : { ...base, gap: true, answer: d.say, followUp: d.followUp || '' });
         recordLat('answer', ms);
         renderNext();
         renderFeed();
@@ -1169,11 +1187,12 @@
   }
 
   // Answer: [Answer] their question (small), the answer to say (larger), the source file.
+  // Not in docs: same shape, with a line that holds the point and a note that it goes to the recap.
   function answerEl(a, compact) {
     const el = document.createElement('div');
-    el.className = 'item answer' + (compact ? ' compact' : '');
+    el.className = 'item answer' + (a.gap ? ' gap' : '') + (compact ? ' compact' : '');
     markNew(el, a.born, compact);
-    el.innerHTML = '<div class="item-head"><span class="pill">Answer</span><button type="button" class="item-title asked-q"></button></div><p class="item-main ans"></p>' +
+    el.innerHTML = `<div class="item-head"><span class="pill">${a.gap ? 'Not in docs' : 'Answer'}</span><button type="button" class="item-title asked-q"></button></div><p class="item-main ans"></p>` +
       '<div class="item-foot"><span class="src"></span><button type="button" class="link dismiss">Dismiss</button></div>';
     const q = el.querySelector('.asked-q');
     q.textContent = a.question;
@@ -1181,11 +1200,11 @@
     q.onclick = () => trace(a.ref, a.question);
     el.querySelector('.ans').textContent = a.answer;
     const src = el.querySelector('.src');
-    src.textContent = 'Source: ' + a.source;
+    src.textContent = a.gap ? 'In your recap if still open' : 'Source: ' + a.source;
     if (a.support) src.title = '"' + a.support + '"';
     el.querySelector('.dismiss').onclick = () => {
       a.dismissed = true;
-      S.q.feedback.push({ action: 'dismiss_answer', q: a.question, at: callMs() });
+      S.q.feedback.push({ action: a.gap ? 'dismiss_not_in_docs' : 'dismiss_answer', q: a.question, at: callMs() });
       renderNext();
       renderFeed();
     };
@@ -1450,10 +1469,12 @@
   // ---------- Recap: summary, call notes and open questions in one editable place ----------
   // Fills in during the call, is rewritten once after it, and every line can be edited inline.
   // A section the rep edited is never overwritten by the AI.
-  const RECAP_PLACEHOLDER = { summary: 'A short summary appears here.', open: 'Filled in after the call.' };
+  const RECAP_PLACEHOLDER = { title: 'Named after the call. Click to name it yourself.', summary: 'A short summary appears here.', open: 'Filled in after the call.' };
+  const ONE_LINE = ['title', 'summary']; // edited as a line of text, not bullets
 
-  function recapKeys() { return ['summary'].concat(noteCategories(), ['open']); }
-  function recapTitle(k) { return k === 'summary' ? 'Summary' : k === 'open' ? 'Open questions' : k; }
+  // Call name first: the AI suggests one after the call; the rep can rename it, and it labels the call in Past calls.
+  function recapKeys() { return ['title', 'summary'].concat(noteCategories(), ['open']); }
+  function recapTitle(k) { return k === 'title' ? 'Call name' : k === 'summary' ? 'Summary' : k === 'open' ? 'Open questions' : k; }
   function recapItems(k) { return k === 'open' ? S.recapDoc.open : S.recapDoc.sections[k] || []; }
 
   function updateRecap(next) {
@@ -1461,6 +1482,7 @@
     if (next.summary != null && !S.recapEdited.has('summary')) d.summary = next.summary;
     noteCategories().forEach((c) => { if (next.sections && next.sections[c] && !S.recapEdited.has(c)) d.sections[c] = next.sections[c].slice(); });
     if (next.open && !S.recapEdited.has('open')) d.open = next.open.slice();
+    if (next.title && !S.recapEdited.has('title')) d.title = next.title;
     renderRecap();
   }
 
@@ -1472,15 +1494,15 @@
       sec.className = 'recap-sec';
       const h = document.createElement('h3');
       h.textContent = recapTitle(k);
-      const ed = document.createElement(k === 'summary' ? 'p' : 'ul');
-      ed.className = 'rc-edit';
+      const ed = document.createElement(ONE_LINE.includes(k) ? 'p' : 'ul');
+      ed.className = 'rc-edit' + (k === 'title' ? ' rc-title' : '');
       ed.contentEditable = 'true';
       ed.spellcheck = true;
       ed.dataset.key = k;
       ed.dataset.placeholder = RECAP_PLACEHOLDER[k] || 'Nothing yet. Click to add.';
       ed.setAttribute('aria-label', recapTitle(k) + ', editable');
       ed.addEventListener('focus', () => {
-        if (k !== 'summary' && !ed.querySelector('li')) { // typing into an empty list starts a bullet
+        if (!ONE_LINE.includes(k) && !ed.querySelector('li')) { // typing into an empty list starts a bullet
           ed.innerHTML = '<li><br></li>';
           const r = document.createRange(); r.setStart(ed.firstChild, 0); r.collapse(true);
           const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
@@ -1488,14 +1510,22 @@
       });
       ed.addEventListener('input', () => {
         S.recapEdited.add(k);
-        if (k === 'summary') S.recapDoc.summary = ed.innerText.trim();
+        if (k === 'title') {
+          S.recapDoc.title = ed.innerText.replace(/\s+/g, ' ').trim();
+          if (!els.pastBar.hidden) els.pastTitle.textContent = S.recapDoc.title || callTitle({ meetingType: S.meetingType });
+        } else if (k === 'summary') S.recapDoc.summary = ed.innerText.trim();
         else {
           const items = Array.from(ed.childNodes).map((n) => n.textContent.trim()).filter(Boolean);
           if (k === 'open') S.recapDoc.open = items; else S.recapDoc.sections[k] = items;
         }
         S.recap = recapText();
         renderRecapHint();
+        scheduleSave();
       });
+      if (k === 'title') {
+        ed.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ed.blur(); } }); // a name is one line
+        ed.addEventListener('blur', () => { saveCall(); renderCalls(); });
+      }
       ed.addEventListener('blur', () => fillRecap(k, ed)); // tidy stray text into bullets
       sec.append(h, ed);
       els.recapBody.appendChild(sec);
@@ -1504,7 +1534,7 @@
 
   function fillRecap(k, ed) {
     if (ed.contains(document.activeElement)) return; // never rewrite what the rep is typing in
-    if (k === 'summary') { ed.textContent = S.recapDoc.summary || ''; return; }
+    if (ONE_LINE.includes(k)) { ed.textContent = S.recapDoc[k] || ''; return; }
     ed.innerHTML = recapItems(k).map((x) => '<li>' + escapeHtml(x) + '</li>').join('');
   }
 
@@ -1534,7 +1564,8 @@
     await maybeNotes(true);
     renderRecapHint('Writing the recap…');
     try {
-      const answered = S.answers.list.map((a) => a.question);
+      const answered = S.answers.list.filter((a) => !a.gap).map((a) => a.question);
+      const notInDocs = S.answers.list.filter((a) => a.gap).map((a) => a.followUp || a.question);
       const d = await ai({
         mode: 'recap',
         meetingType: S.meetingType,
@@ -1544,11 +1575,16 @@
         summary: S.recapDoc.summary,
         theirQuestions: S.answers.asked,
         docAnswered: answered,
+        notInDocs,
         transcript: fullTranscript(),
       });
-      updateRecap({ summary: d.summary, sections: d.notes, open: d.openQuestions || [] });
+      updateRecap({ title: d.title, summary: d.summary, sections: d.notes, open: d.openQuestions || [] });
+      S.recapDoc.done = true; // the end-of-call recap, not just the running notes
       S.recap = recapText();
       renderRecapHint();
+      saveCall();
+      renderCalls();
+      if (!els.pastBar.hidden && S.recapDoc.title) els.pastTitle.textContent = S.recapDoc.title;
     } catch (e) {
       renderRecapHint('Recap failed: ' + e.message);
     }
@@ -1635,7 +1671,8 @@
       questionsShown: S.q.shown,
       topQuestionChanges: S.q.changes,
       questionsCurrent: S.q.current.map((x) => ({ q: x.q, why: x.why, quote: x.quote, score: x.score, pinned: Boolean(x.pinned) })),
-      docAnswers: S.answers.list.slice().reverse().map((a) => ({ question: a.question, answer: a.answer, source: a.source, support: a.support, at: a.at, ms: a.ms, dismissed: Boolean(a.dismissed), sourceLine: a.ref && a.ref.id })),
+      notInDocs: S.answers.list.filter((a) => a.gap).reverse().map((a) => ({ question: a.question, say: a.answer, followUp: a.followUp, at: a.at, ms: a.ms, dismissed: Boolean(a.dismissed) })),
+      docAnswers: S.answers.list.filter((a) => !a.gap).reverse().map((a) => ({ question: a.question, answer: a.answer, source: a.source, support: a.support, at: a.at, ms: a.ms, dismissed: Boolean(a.dismissed), sourceLine: a.ref && a.ref.id })),
       cards: S.cards.slice().reverse().map((c) => ({ term: c.term, full: c.full || '', short: c.short || '', what: c.what, here: c.here, tag: c.tag, at: c.at, sourceLine: c.ref && c.ref.id })),
       guide: S.checklist,
       notes: S.notes,
@@ -1786,6 +1823,140 @@
     }
   }
 
+
+  // ---------- Past calls ----------
+  // Every call saves itself in this browser as it goes: transcript, Recap with the rep's edits, and the feed.
+  // A refresh, a crash or a forgotten copy loses nothing. Nothing is sent anywhere new. The newest calls are kept.
+  const callKey = (id) => 'call.' + id;
+  const callIndex = () => load('calls', []);
+  const plain = (x) => JSON.parse(JSON.stringify(x == null ? null : x, (k, v) => (typeof Node !== 'undefined' && v instanceof Node ? undefined : v)));
+
+  function snapshot() {
+    const turns = S.finals.map((t) => { blockWall(t); return { key: t.key, src: t.src, text: t.text, blocks: t.blocks, wall: t.wall, firstWall: t.firstWall, startWall: t.startWall || 0 }; });
+    const startedAt = S.callStart || (turns[0] && turns[0].firstWall) || Date.now();
+    const lastAt = turns.length ? turns[turns.length - 1].wall || turns[turns.length - 1].firstWall : startedAt;
+    return {
+      v: 1, id: S.callId, startedAt, endedAt: S.endedAt || 0, lastAt,
+      typeId: S.type ? S.type.id : '', meetingType: S.meetingType, file: S.mode === 'test' ? S.testFile || '' : '',
+      speakers: plain(S.speakers), turns: plain(turns), signals: plain(S.signals), talk: plain(S.talk),
+      recapDoc: plain(S.recapDoc), recapEdited: Array.from(S.recapEdited),
+      cards: plain(S.cards), answers: plain(S.answers.list), asked: plain(S.answers.asked),
+    };
+  }
+
+  function saveCall() {
+    clearTimeout(S.saveTimer);
+    S.saveTimer = null;
+    if (EVAL || !S.finals.length) return;
+    if (!S.callId) S.callId = 'c' + Date.now().toString(36);
+    const rec = snapshot();
+    const meta = { id: rec.id, title: rec.recapDoc.title || '', startedAt: rec.startedAt, endedAt: rec.endedAt, lastAt: rec.lastAt, meetingType: rec.meetingType, file: rec.file };
+    const idx = [meta].concat(callIndex().filter((c) => c.id !== rec.id)).sort((a, b) => b.startedAt - a.startedAt);
+    while (idx.length > CONFIG.keepCalls) dropStored(idx.pop().id);
+    // Browser storage full: drop the oldest call and try again
+    while (!store(callKey(rec.id), rec)) {
+      const oldest = idx.length > 1 && idx[idx.length - 1].id !== rec.id ? idx.pop() : null;
+      if (!oldest) { warn('This browser is out of space, so this call could not be saved. Copy your notes before closing.'); return; }
+      dropStored(oldest.id);
+    }
+    store('calls', idx);
+  }
+  function scheduleSave() { clearTimeout(S.saveTimer); S.saveTimer = setTimeout(saveCall, 2000); }
+  function dropStored(id) { try { localStorage.removeItem('signal.' + callKey(id)); } catch {} }
+
+  function deleteCall(id) {
+    dropStored(id);
+    store('calls', callIndex().filter((c) => c.id !== id));
+    if (S.callId === id && !S.running) { clearTimeout(S.saveTimer); S.saveTimer = null; closeCall(); }
+    renderCalls();
+  }
+
+  function callWhen(c) {
+    const d = new Date(c.startedAt);
+    const day = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const mins = Math.max(1, Math.round(((c.endedAt || c.lastAt || c.startedAt) - c.startedAt) / 60000));
+    return `${day}, ${time} · ${mins} min`;
+  }
+  const callTitle = (c) => c.title || c.meetingType + ' call';
+
+  function renderCalls() {
+    const list = callIndex();
+    els.callList.innerHTML = '';
+    if (!list.length) {
+      els.callList.innerHTML = '<li class="empty-small">No saved calls yet. Your next call saves itself as it happens.</li>';
+      return;
+    }
+    list.forEach((c) => {
+      const li = document.createElement('li');
+      li.className = 'call' + (c.id === S.callId ? ' current' : '');
+      li.innerHTML = '<button type="button" class="call-open"><span class="call-title"></span><span class="call-meta"></span></button><button type="button" class="link call-del">Delete</button>';
+      li.querySelector('.call-title').textContent = callTitle(c);
+      li.querySelector('.call-meta').textContent = callWhen(c) + (c.file ? ' · Audio file' : '') + (c.id === S.callId ? ' · On screen' : '') + (!c.endedAt ? ' · Ended early' : '');
+      li.querySelector('.call-open').onclick = () => openCall(c.id);
+      const del = li.querySelector('.call-del');
+      del.onclick = () => {
+        if (del.dataset.armed) { deleteCall(c.id); return; }
+        del.dataset.armed = '1';
+        del.textContent = 'Delete for good?';
+        del.classList.add('armed');
+        setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Delete'; del.classList.remove('armed'); } }, 4000);
+      };
+      els.callList.appendChild(li);
+    });
+  }
+
+  async function openCall(id) {
+    if (S.running) return;
+    const rec = load(callKey(id), null);
+    if (!rec) { warn('That call is no longer saved in this browser.'); deleteCall(id); return; }
+    if (rec.typeId && S.type && rec.typeId !== S.type.id && S.types.some((t) => t.id === rec.typeId)) await applyType(rec.typeId);
+    resetSession();
+    S.callId = rec.id;
+    S.callStart = rec.startedAt;
+    S.endedAt = rec.endedAt || rec.lastAt || rec.startedAt;
+    S.mode = rec.file ? 'test' : 'live';
+    S.testFile = rec.file;
+    S.speakers = rec.speakers || {};
+    S.signals = rec.signals || [];
+    S.youHint = { shown: true, closed: true };
+    (rec.turns || []).forEach((x) => {
+      const t = { ...x, final: true, partial: '', speaker: null, el: null, words: [], partials: [] };
+      S.turns.set(t.key, t);
+      S.finals.push(t);
+    });
+    S.sourcesUsed = Array.from(new Set(S.finals.map((t) => t.src)));
+    S.notesIndex = S.finals.length;
+    S.cards = rec.cards || [];
+    S.answers.list = rec.answers || [];
+    S.answers.asked = rec.asked || [];
+    S.recapDoc = Object.assign({ summary: '', sections: {}, open: [] }, rec.recapDoc);
+    S.recapEdited = new Set(rec.recapEdited || []);
+    S.talk = rec.talk || { you: 0, other: 0 };
+    S.finals.forEach(renderTurn);
+    els.transcript.scrollTop = 0;
+    renderTalk();
+    renderFeed();
+    renderNext();
+    renderRecap();
+    showEnded();
+    els.pastTitle.textContent = callTitle({ ...rec, title: S.recapDoc.title });
+    els.pastWhen.textContent = callWhen(rec);
+    els.pastBar.hidden = false;
+    els.callsDrawer.hidden = true;
+    // The call ended before its recap was written (a refresh or a crash): write it now.
+    if (!S.recapDoc.done && S.finals.length >= 2) finishCall();
+  }
+
+  function closeCall() {
+    resetSession();
+    els.app.classList.remove('ended');
+    els.nextDetails.open = true;
+    els.feedDetails.open = true;
+    els.recapDetails.open = false;
+    renderTalk();
+  }
+
   // ---------- Wire up ----------
   els.youHintClose.addEventListener('click', hideYouHint);
   els.lockForm.addEventListener('submit', async (e) => {
@@ -1801,8 +1972,12 @@
     if (!S.finals.length && !liveTail().length) { info('Nothing to work from yet. Start a call or test first.'); return; }
     runQuestions(now(), true);
   };
-  els.docsBtn.onclick = () => { els.drawer.hidden = false; renderDocs(); };
+  els.docsBtn.onclick = () => { els.callsDrawer.hidden = true; els.drawer.hidden = false; renderDocs(); };
   els.closeDrawer.onclick = () => { els.drawer.hidden = true; };
+  els.callsBtn.onclick = () => { els.drawer.hidden = true; renderCalls(); els.callsDrawer.hidden = false; };
+  els.closeCalls.onclick = () => { els.callsDrawer.hidden = true; };
+  els.pastClose.onclick = closeCall;
+  addEventListener('pagehide', () => { if (S.saveTimer || S.running) saveCall(); });
   els.docFiles.onchange = () => { const f = Array.from(els.docFiles.files); els.docFiles.value = ''; if (f.length) addFiles(f); };
   els.prepareBtn.onclick = prepare;
   els.meetingType.onchange = () => { if (!S.running) applyType(els.meetingType.value); };
@@ -1815,7 +1990,7 @@
   els.contextMode.onchange = () => { S.contextMode = els.contextMode.value; store('contextMode', S.contextMode); renderLatency(); };
   els.qGap.onchange = () => { const v = Math.max(2, Math.min(60, Number(els.qGap.value) || 8)); els.qGap.value = v; S.qGapMs = v * 1000; store('qGap', v); };
   els.qModel.onchange = () => { S.qQuality = els.qModel.value; store('qModel', S.qQuality); };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') els.drawer.hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { els.drawer.hidden = true; els.callsDrawer.hidden = true; } });
 
   // Start-up
   S.contextMode = load('contextMode', 'hybrid');
@@ -1832,5 +2007,5 @@
   if (saved) unlock(saved).catch(() => lockApp(''));
 
   // Hooks for the eval runner and quick checks in the browser console.
-  window.__signal = { S, CONFIG, renderNext, renderFeed, onTurn, exportSession, applyType, renderGuide, runQuestions, trace };
+  window.__signal = { S, CONFIG, renderNext, renderFeed, onTurn, exportSession, applyType, renderGuide, runQuestions, trace, saveCall, openCall };
 })();

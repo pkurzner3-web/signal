@@ -178,6 +178,11 @@ mark { background: var(--tint-strong); color: inherit; border-radius: 3px; paddi
 .turn-group.interim .text { color: var(--muted); opacity: 0.85; }
 .you-hint { display: flex; align-items: baseline; gap: var(--s3); margin: 0 var(--s5) var(--s2); padding: var(--s2) var(--s3); background: var(--ask-bg); color: var(--ask-fg); border-radius: var(--r-md); font-size: var(--text-sm); line-height: 1.4; }
 .you-hint[hidden] { display: none; }
+/* Past call on screen: a quiet bar above the transcript says which one, with a way out */
+.past-bar { display: flex; align-items: baseline; gap: var(--s3); margin: 0 var(--s5) var(--s2); padding: var(--s2) var(--s3); background: var(--tint); border-radius: var(--r-md); font-size: var(--text-sm); line-height: 1.4; }
+.past-bar[hidden] { display: none; }
+.past-bar p { margin: 0; flex: 1; min-width: 0; }
+.past-bar span { color: var(--muted); }
 .you-hint p { margin: 0; flex: 1; }
 .you-hint .link { color: var(--ask-fg); flex-shrink: 0; }
 /* While the reminder is up, underline clickable speaker names so they read as buttons */
@@ -244,6 +249,8 @@ mark { background: var(--tint-strong); color: inherit; border-radius: 3px; paddi
 .q .pill { color: var(--ask-fg); background: var(--ask-bg); }
 .answer .pill { color: var(--answer-fg); background: var(--answer-bg); }
 .concept .pill { color: var(--concept-fg); background: var(--concept-bg); }
+/* Not in docs: outlined and neutral, so it never reads as a confident green Answer */
+.answer.gap .pill { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
 .item-title { flex: 1; font: 500 var(--text-sm)/1.35 var(--sans); color: var(--fg); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; min-width: 0; }
 .item-title .full { font-weight: 400; color: var(--muted); }
 .chev { flex-shrink: 0; font-size: var(--text-xs); color: var(--faint); background: none; border: 0; padding: 2px 6px; margin-right: -6px; border-radius: 4px; cursor: pointer; }
@@ -276,6 +283,7 @@ mark { background: var(--tint-strong); color: inherit; border-radius: 3px; paddi
 /* Editable in place: looks like text until hovered or focused */
 .rc-edit { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--fg); border-radius: var(--r-sm); padding: 2px 6px; margin-left: -6px; outline: none; cursor: text; transition: background-color 150ms ease; }
 ul.rc-edit { padding-left: 24px; }
+.rc-edit.rc-title { font-size: var(--text-md); font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .rc-edit:hover { background: var(--tint); } }
 .rc-edit:focus { background: var(--surface); box-shadow: inset 0 0 0 1px var(--glacier); }
 .rc-edit:empty::before { content: attr(data-placeholder); color: var(--faint); }
@@ -318,6 +326,17 @@ ul.rc-edit:empty { padding-left: 6px; }
 .tag.team { color: var(--accent-text); }
 #prepareBtn { align-self: flex-start; }
 .drawer-sub { font-size: var(--text-md); font-weight: 600; margin: var(--s4) 0 0; }
+.call-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.call { display: flex; align-items: center; gap: var(--s2); border-top: 1px solid var(--tint); }
+.call:first-child { border-top: 0; }
+.call-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--s3) var(--s2); margin-left: calc(-1 * var(--s2)); background: none; border: 0; border-radius: var(--r-md); text-align: left; cursor: pointer; font: inherit; color: var(--fg); }
+@media (hover: hover) and (pointer: fine) { .call-open:hover { background: var(--tint); } }
+.call-open:focus-visible { outline: 2px solid var(--glacier); outline-offset: 1px; }
+.call-title { font-weight: 500; font-size: var(--text-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call-meta { font-size: var(--text-sm); color: var(--muted); }
+.call.current .call-title::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--glacier); margin-right: var(--s2); vertical-align: middle; }
+.call-del { flex-shrink: 0; }
+.call-del.armed { color: var(--fg); background: var(--tint); }
 .skill-list { display: flex; flex-direction: column; gap: var(--s2); }
 .skill { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--s2); align-items: start; cursor: pointer; font-size: var(--text-sm); }
 .skill input { margin: 3px 0 0; box-shadow: none; padding: 0; accent-color: var(--primary-bg); }
