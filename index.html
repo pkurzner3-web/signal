@@ -68,6 +68,10 @@
     <main class="main">
       <section class="pane transcript-pane" aria-label="Transcript">
         <div class="pane-head"><h2>Transcript</h2><span class="hint" id="sourceHint">Use headphones on live calls</span></div>
+        <div id="youHint" class="you-hint" role="status" hidden>
+          <p><b>Click your name below to mark yourself as You.</b> Signal only knows when you've replied once you do.</p>
+          <button id="youHintClose" class="link" type="button">Got it</button>
+        </div>
         <button id="jumpLive" class="btn jump" type="button" hidden>Jump to live</button>
         <div id="transcript" class="transcript">
           <div class="empty" id="transcriptEmpty">

@@ -46,7 +46,9 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     });
     const labels = await page.$$eval('.turn .who', (els) => els.map((e) => e.textContent));
     assert.deepEqual(labels.slice(0, 2), ['Speaker 1', 'Speaker 2']);
+    assert.equal(await page.$eval('#youHint', (e) => e.hidden), false, 'reminder to mark yourself is shown');
     await page.click('.turn .who >> nth=0');
+    assert.equal(await page.$eval('#youHint', (e) => e.hidden), true, 'reminder goes away once You is marked');
     assert.equal(await page.$eval('.turn .who', (e) => e.textContent), 'You');
 
     // Questions arrive despite two forced 429s

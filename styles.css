@@ -176,6 +176,12 @@ button.who { cursor: pointer; text-decoration: underline dotted transparent; tex
 mark { background: var(--tint-strong); color: inherit; border-radius: 3px; padding: 0 2px; }
 .turn .text { font-size: var(--text-lg); line-height: 1.55; max-width: 65ch; text-wrap: pretty; }
 .turn-group.interim .text { color: var(--muted); opacity: 0.85; }
+.you-hint { display: flex; align-items: baseline; gap: var(--s3); margin: 0 var(--s5) var(--s2); padding: var(--s2) var(--s3); background: var(--ask-bg); color: var(--ask-fg); border-radius: var(--r-md); font-size: var(--text-sm); line-height: 1.4; }
+.you-hint[hidden] { display: none; }
+.you-hint p { margin: 0; flex: 1; }
+.you-hint .link { color: var(--ask-fg); flex-shrink: 0; }
+/* While the reminder is up, underline clickable speaker names so they read as buttons */
+.transcript.needs-you button.who { text-decoration: underline dotted currentColor; text-underline-offset: 3px; }
 .jump { position: absolute; left: 50%; bottom: var(--s4); transform: translateX(-50%); background: var(--primary-bg); color: var(--primary-fg); box-shadow: var(--shadow-pop); z-index: 2; }
 .jump:active { transform: translateX(-50%) scale(0.97); }
 

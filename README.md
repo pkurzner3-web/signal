@@ -11,7 +11,7 @@ Live meeting copilot for the LTV final project. Signal transcribes a call with s
    - Recruiting: tag documents **Candidate** (resume) or **Role** (job description, interview guide).
 4. Start one of these:
    - **Start live call**: Chrome asks what to share. Pick the browser tab with your Zoom, Google Meet or Teams call and turn on **Share tab audio**. Then allow the microphone. Your mic is labeled **You**. Wear headphones so your mic doesn't pick up the other side.
-   - **Test with audio file**: plays a recording through Signal. Speakers show as **Speaker 1, Speaker 2**. Click a speaker's name to mark them as **You**; everyone else becomes the other side.
+   - **Test with audio file**: plays a recording through Signal. Speakers show as **Speaker 1, Speaker 2**. Click a speaker's name to mark them as **You**; everyone else becomes the other side. A reminder above the transcript asks you to do this for the first 60 seconds: until you do, Signal can't tell when you've replied.
 5. During the call:
    - **Transcript**: live text appears in a lighter tone until it's final. A new block starts when the speaker changes or after a pause. If you scroll up, **Jump to live** brings you back.
    - **Next move** (pinned at the top): one highlighted cell that says what to do now.
@@ -51,6 +51,11 @@ Each shows p50 / p95 (typical and worst-case), plus request, retry, rate-limit, 
 - AI requests retry automatically with backoff (about 0.5, 1, 2 and 4 seconds) on busy or rate-limit errors, then pause for 15 seconds.
 - If a Gemini model is busy, the server switches to the next one for 30 seconds, then returns to the main model. The header shows "Using backup model" meanwhile.
 - A request budget (about 14 a minute) keeps cards, questions and notes under Gemini's free-tier limits; questions get priority.
+
+## Run it on your laptop
+
+1. Copy `.env.local.example` to `.env.local` and fill in a Gemini key (aistudio.google.com/apikey), an AssemblyAI key (assemblyai.com dashboard) and any passcode. `.env.local` is never committed.
+2. `npm run dev`, then open http://localhost:3000 in Chrome.
 
 ## Tests and evals
 

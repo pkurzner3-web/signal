@@ -11,6 +11,7 @@
     speechModel: 'assemblyai-stt-3-7-realtime', // AssemblyAI model that supports speaker labels
     turnMode: 'min_latency',                     // AssemblyAI end-of-turn speed: min_latency | balanced | max_accuracy
     keyterms: true,                              // send term-map words to AssemblyAI to improve accuracy on jargon
+    youHintMs: 60000,                            // how long the "mark yourself as You" reminder stays up
     pauseMs: 1500,                               // a pause longer than this starts a new transcript block
     windowSeconds: 60,                           // recent conversation the AI sees for questions (hybrid mode)
     notesEverySeconds: 45,                       // how often call notes refresh
@@ -93,7 +94,7 @@
   const els = {};
   ('lock lockForm passcode lockMsg app liveDot meetingType talkBar talkLabel talkYou status startBtn testLabel testFile askBtn docsBtn docCount ' +
    'contextMode qModel qGap debugToggle setupStatus logoutBtn stopBtn testAudio transcript transcriptEmpty sourceHint jumpLive questions qState ' +
-   'nextMove altLabel feed feedState feedHistoryWrap feedHistoryCount feedHistory qHistoryWrap qHistory guideBlock guideDetails guideCount guideList notesDetails notesHint notes recapWrap copyRecap recap ' +
+   'youHint youHintClose nextMove altLabel feed feedState feedHistoryWrap feedHistoryCount feedHistory qHistoryWrap qHistory guideBlock guideDetails guideCount guideList notesDetails notesHint notes recapWrap copyRecap recap ' +
    'debugBar latGrid modelInfo copyLog exportBtn drawer closeDrawer setupIntro skillList ' +
    'docHelp docTag docFiles docList prepareBtn prepareMsg otherBriefLabel otherBrief ourBriefLabel ourBrief checklistCount checklistText termCount termList')
     .split(' ').forEach((id) => { els[id] = $(id); });
@@ -379,8 +380,29 @@
     const was = s.role[letter] === 'you';
     s.role = {};
     if (!was) s.role[letter] = 'you';
+    if (!was) hideYouHint();
     S.turns.forEach((t) => { if (t.src === src) renderTurn(t); });
     recomputeTalk();
+  }
+
+  // ---------- "Mark yourself as You" reminder ----------
+  // When speakers come from one audio feed (a test file or a shared tab without your mic), Signal can't tell
+  // which speaker is you. Remind the user once, near the start, until they click their name.
+  function youMarked() { return Object.values(S.speakers).some((s) => Object.values(s.role).includes('you')); }
+  function maybeShowYouHint() {
+    S.youHint = S.youHint || { shown: false, closed: false };
+    if (S.youHint.shown || S.youHint.closed || youMarked()) return;
+    S.youHint.shown = true;
+    els.youHint.hidden = false;
+    els.transcript.classList.add('needs-you');
+    clearTimeout(S.youHintTimer);
+    S.youHintTimer = setTimeout(hideYouHint, CONFIG.youHintMs);
+  }
+  function hideYouHint() {
+    clearTimeout(S.youHintTimer);
+    if (S.youHint) S.youHint.closed = true;
+    els.youHint.hidden = true;
+    els.transcript.classList.remove('needs-you');
   }
 
   // ---------- Guide questions ----------
@@ -660,6 +682,8 @@
     S.notesAt = Date.now();
     S.signals = [];
     S.recap = '';
+    hideYouHint();
+    S.youHint = { shown: false, closed: false };
     S.talk = { you: 0, other: 0 };
     S.latRun = [];
     S.stats = { requests: 0, retries: 0, errors: 0, s429: 0, fallbacks: 0, gaveUp: 0 };
@@ -770,6 +794,7 @@
       who.classList.add(isYou(t.src, part.speaker) ? 'you' : 'other');
       row.classList.add('spk-' + speakerColor(t.src, part.speaker));
       if (mappable) {
+        maybeShowYouHint();
         who.title = isYou(t.src, part.speaker) ? 'Click to unmark as You' : 'Click to mark this speaker as You';
         who.onclick = () => toggleYou(t.src, part.speaker);
       }
@@ -1671,6 +1696,7 @@
   }
 
   // ---------- Wire up ----------
+  els.youHintClose.addEventListener('click', hideYouHint);
   els.lockForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     els.lockMsg.textContent = '';

@@ -6,6 +6,7 @@
     "node": "22.x"
   },
   "scripts": {
+    "dev": "node scripts/dev-server.mjs",
     "test": "node --test tests/logic.test.mjs",
     "test:ui": "node --test tests/ui.test.mjs",
     "eval": "node evals/run.mjs",

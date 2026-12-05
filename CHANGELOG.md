@@ -14,6 +14,8 @@
 - **New dot:** a small static dot marks anything that arrived in the last 10 seconds. A re-suggested question keeps its first-seen time, so it isn't marked New twice.
 - **Colors that say what each row is:** Ask is blue, Answer is green, Concept is amber, in light and dark mode (all at least 5:1 contrast).
 - **Speaker colors:** in the transcript, each speaker's name and a thin bar beside their words get their own color (You in blue, then purple, rose, teal and brown for others).
+- **Mark yourself reminder:** when speakers come from one feed (test file, or a tab without your mic), a note above the transcript asks you to click your name, for up to 60 seconds or until you do. Speaker names are underlined meanwhile.
+- **Local testing:** `npm run dev` runs the app and its API on your laptop with keys from `.env.local` (see `.env.local.example`).
 - **Less noise:** "Using backup model" shows only with Show debug info on.
 - **Narrow windows:** fixed help sections overlapping each other when Signal is in a half-screen window.
 
