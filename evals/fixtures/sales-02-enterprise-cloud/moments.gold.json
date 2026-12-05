@@ -1,0 +1,63 @@
+[
+  {
+    "id": "sales-02-enterprise-cloud-m3-0",
+    "type": "pain",
+    "keywords": [
+      "cost",
+      "bill",
+      "finance",
+      "doubled"
+    ],
+    "time": 15465,
+    "turn": 3
+  },
+  {
+    "id": "sales-02-enterprise-cloud-m5-0",
+    "type": "budget",
+    "keywords": [
+      "cost",
+      "dollars",
+      "target",
+      "cfo",
+      "budget"
+    ],
+    "time": 27012,
+    "turn": 5
+  },
+  {
+    "id": "sales-02-enterprise-cloud-m7-0",
+    "type": "competitor",
+    "keywords": [
+      "vantage",
+      "rack",
+      "vendor",
+      "alternative"
+    ],
+    "time": 37623,
+    "turn": 7
+  },
+  {
+    "id": "sales-02-enterprise-cloud-m9-0",
+    "type": "objection",
+    "keywords": [
+      "security",
+      "review",
+      "months",
+      "procurement"
+    ],
+    "time": 46722,
+    "turn": 9
+  },
+  {
+    "id": "sales-02-enterprise-cloud-m11-0",
+    "type": "timeline",
+    "keywords": [
+      "october",
+      "budget",
+      "date",
+      "year"
+    ],
+    "time": 55861,
+    "turn": 11
+  }
+]

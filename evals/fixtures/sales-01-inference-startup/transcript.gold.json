@@ -1,0 +1,74 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Thanks for making time today. To start, can you walk me through how you serve models right now?",
+    "start": 800,
+    "end": 6258
+  },
+  {
+    "speaker": "prospect",
+    "text": "Sure. We run a chat product on about four hundred H100s, mostly serving a seventy billion parameter model with vLLM.",
+    "start": 6958,
+    "end": 15109
+  },
+  {
+    "speaker": "rep",
+    "text": "Got it. Where does that setup start to struggle?",
+    "start": 15809,
+    "end": 18498
+  },
+  {
+    "speaker": "prospect",
+    "text": "Long context is the big one. Once conversations pass about a hundred thousand tokens the KV cache blows past GPU memory and we start evicting, so latency spikes.",
+    "start": 18748,
+    "end": 29513
+  },
+  {
+    "speaker": "rep",
+    "text": "How are you handling that today?",
+    "start": 30213,
+    "end": 31835
+  },
+  {
+    "speaker": "prospect",
+    "text": "Honestly we've been buying more H200s mostly for the extra HBM, which is painful because we don't need the compute.",
+    "start": 32535,
+    "end": 39702
+  },
+  {
+    "speaker": "rep",
+    "text": "Makes sense. Is solving this tied to any timeline on your side?",
+    "start": 39952,
+    "end": 43672
+  },
+  {
+    "speaker": "prospect",
+    "text": "We want something in production before our enterprise launch at the end of Q2, so a pilot would need to start next month.",
+    "start": 44372,
+    "end": 51677
+  },
+  {
+    "speaker": "rep",
+    "text": "And who besides you would weigh in on a decision like this?",
+    "start": 52377,
+    "end": 55171
+  },
+  {
+    "speaker": "prospect",
+    "text": "Our CTO signs off on anything over fifty thousand dollars, and the infra team would run the pilot.",
+    "start": 55421,
+    "end": 61206
+  },
+  {
+    "speaker": "rep",
+    "text": "Helpful. One concern people raise with CXL is latency. Is that on your mind?",
+    "start": 61906,
+    "end": 67301
+  },
+  {
+    "speaker": "prospect",
+    "text": "Yeah, if pooled memory adds more than a few microseconds per token, the whole thing is dead on arrival for us.",
+    "start": 68001,
+    "end": 74517
+  }
+]

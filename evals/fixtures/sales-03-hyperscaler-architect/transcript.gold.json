@@ -1,0 +1,62 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Appreciate the time. What's your team focused on this half?",
+    "start": 800,
+    "end": 4233
+  },
+  {
+    "speaker": "prospect",
+    "text": "We're redesigning the inference rack for our next region. The open question is memory disaggregation.",
+    "start": 4933,
+    "end": 10845
+  },
+  {
+    "speaker": "rep",
+    "text": "Can you say more about what disaggregation would solve for you?",
+    "start": 11545,
+    "end": 14679
+  },
+  {
+    "speaker": "prospect",
+    "text": "Our KV cache hit rates fall off a cliff above a million tokens of context, and stranded DRAM on CPU nodes sits around forty percent idle.",
+    "start": 14929,
+    "end": 23721
+  },
+  {
+    "speaker": "rep",
+    "text": "Forty percent idle is a lot. How are you thinking about solving it?",
+    "start": 24421,
+    "end": 28149
+  },
+  {
+    "speaker": "prospect",
+    "text": "We're prototyping CXL 3.0 switches internally, but the silicon isn't mature and our timeline is eighteen months.",
+    "start": 28849,
+    "end": 36444
+  },
+  {
+    "speaker": "rep",
+    "text": "What would make an external option worth evaluating against building in house?",
+    "start": 36694,
+    "end": 40702
+  },
+  {
+    "speaker": "prospect",
+    "text": "Proof on p99 tail latency under mixed load. Average latency numbers don't mean anything to us.",
+    "start": 41402,
+    "end": 47799
+  },
+  {
+    "speaker": "rep",
+    "text": "Understood. Who owns the build versus buy decision?",
+    "start": 48499,
+    "end": 51479
+  },
+  {
+    "speaker": "prospect",
+    "text": "My VP of infrastructure, but she'll follow the recommendation from my architecture review.",
+    "start": 51729,
+    "end": 57049
+  }
+]

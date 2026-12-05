@@ -1,0 +1,74 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Thanks for joining. What prompted you to take this call?",
+    "start": 800,
+    "end": 3878
+  },
+  {
+    "speaker": "prospect",
+    "text": "We're moving our claims assistant from a cloud API to running our own models on prem, mainly for data residency.",
+    "start": 4578,
+    "end": 11453
+  },
+  {
+    "speaker": "rep",
+    "text": "Interesting. What does the on-prem footprint look like?",
+    "start": 12153,
+    "end": 15215
+  },
+  {
+    "speaker": "prospect",
+    "text": "Two racks of GPUs in our Hartford data center today, and finance is already asking why the bill doubled.",
+    "start": 15465,
+    "end": 21790
+  },
+  {
+    "speaker": "rep",
+    "text": "When you say the bill doubled, how do you measure inference cost today?",
+    "start": 22490,
+    "end": 26312
+  },
+  {
+    "speaker": "prospect",
+    "text": "Mostly cost per thousand claims processed. We're at about eleven dollars and the target from the CFO is six.",
+    "start": 27012,
+    "end": 33447
+  },
+  {
+    "speaker": "rep",
+    "text": "That's a clear target. What alternatives are you looking at?",
+    "start": 33697,
+    "end": 36923
+  },
+  {
+    "speaker": "prospect",
+    "text": "Our current GPU vendor wants to sell us a third rack, and we've had a demo from Vantage Fabric.",
+    "start": 37623,
+    "end": 43559
+  },
+  {
+    "speaker": "rep",
+    "text": "Who would need to approve bringing in a new vendor?",
+    "start": 44259,
+    "end": 46472
+  },
+  {
+    "speaker": "prospect",
+    "text": "Procurement and our security architecture board. Security reviews here usually take three to four months.",
+    "start": 46722,
+    "end": 52769
+  },
+  {
+    "speaker": "rep",
+    "text": "Is there a date you're working toward?",
+    "start": 53469,
+    "end": 55161
+  },
+  {
+    "speaker": "prospect",
+    "text": "Budget for next year locks in October, so anything we want funded has to be justified by then.",
+    "start": 55861,
+    "end": 61459
+  }
+]
