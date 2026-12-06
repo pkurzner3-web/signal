@@ -1,5 +1,11 @@
 # Changelog
 
+## Dec 5, 2026: Prepare no longer times out on Vercel
+- **Bug (found in Kira's baseline eval, Error 504):** Prepare used the smart model for the whole term map. On the free tier that took 54 to 158 seconds even for two short documents, and Vercel stops any request at 60 seconds, so Prepare failed every time on the live link. It only worked locally, where there's no limit.
+- **Fix: two passes.** The fast model builds the briefs, term map and questions to ask in about 5 seconds, and Signal is ready. A second pass then asks the top three smart models at once, keeps the first answer and merges in the terms the fast pass missed (about 11 terms become about 20, such as memory pooling, context window and tokens per second per dollar). It has a 45-second deadline; past it, Signal keeps the fast result. In testing it finished in 9 to 16 seconds. (`api/prepare.js`, `app.js`)
+- If documents, tags or skills change while a pass is running, its result is dropped. Mid-call, the second pass only adds terms; briefs and questions to ask stay put.
+- The eval runner waits for both passes (`#prepareMsg` `data-state="done"`), so runs stay comparable.
+
 ## Dec 5, 2026: a top bar that stays put
 - **The top bar never changes during a call.** Start live call, Test with audio file and Past calls grey out in place instead of disappearing, so nothing shifts and nothing new appears there.
 - **Stop lives in the Transcript header**, next to the title, in red text with a red outline, beside a red **Live** tag with the time elapsed. It is the one place to look to end the call.

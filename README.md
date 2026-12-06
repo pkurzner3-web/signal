@@ -6,7 +6,7 @@ Live meeting copilot for the LTV final project. Signal transcribes a call with s
 
 1. Open the Signal link in **Chrome** and enter the team passcode.
 2. **Pick the call type** next to the Signal name: **Sales discovery** or **Recruiting interview**. Each type has its own skills, documents, labels and note categories.
-3. **Call setup** (recommended): switch skills on or off, add documents and tag them, then click **Prepare for the call**. This builds two short briefs, a term map (so explanations show instantly and transcription gets technical words right) and a list of **questions to ask** pulled from any interview guide or discovery checklist you upload.
+3. **Call setup** (recommended): switch skills on or off, add documents and tag them, then click **Prepare for the call**. This builds two short briefs, a term map (so explanations show instantly and transcription gets technical words right) and a list of **questions to ask** pulled from any interview guide or discovery checklist you upload. It's ready in about 5 seconds; a second, more thorough pass then adds terms in the background (usually 10 to 20 seconds, never more than 45).
    - Sales: tag documents **Account** (the company you're meeting) or **Team** (your side).
    - Recruiting: tag documents **Candidate** (resume) or **Role** (job description, interview guide).
 4. Start one of these:

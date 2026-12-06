@@ -58,7 +58,7 @@ async function runFixture(browser, id) {
       await sleep(300);
     }
     await page.click('#prepareBtn');
-    await page.waitForFunction(() => /Ready|failed/.test(document.getElementById('prepareMsg').textContent), null, { timeout: 120000 });
+    await page.waitForFunction(() => /^(done|failed)$/.test(document.getElementById('prepareMsg').dataset.state || ''), null, { timeout: 120000 });
     await page.click('#closeDrawer');
   }
 

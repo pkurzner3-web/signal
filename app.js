@@ -334,7 +334,7 @@
         S.activeSkills = (S.type.skills || []).map((x) => x.file).filter((f) => (f === sk.file ? box.checked : S.activeSkills.includes(f)));
         store('skills.' + S.type.id, S.activeSkills);
         updateSkillText();
-        if (S.docs.length) els.prepareMsg.textContent = 'Skills changed. Click Prepare for the call to refresh the term map.';
+        if (S.docs.length) { els.prepareMsg.textContent = 'Skills changed. Click Prepare for the call to refresh the term map.'; els.prepareMsg.dataset.state = ''; }
       };
       els.skillList.appendChild(row);
     });
@@ -1804,38 +1804,74 @@
     els.prepareMsg.textContent = 'Added. Click Prepare for the call to build the briefs and term map.';
   }
 
+  // Prepare in two passes. The fast model has everything ready in seconds. The smart model then runs in the
+  // background and, if it finishes in time, adds the terms the fast one missed (so more cards show instantly).
+  // prepareMsg's data-state: busy, upgrading, done or failed (the eval runner waits for done).
   async function prepare() {
     if (!S.docs.length) { els.prepareMsg.textContent = 'Add at least one document first.'; return; }
-    els.prepareBtn.disabled = true;
-    els.prepareBtn.textContent = 'Preparing…';
-    els.prepareMsg.textContent = 'This can take 10 to 40 seconds.';
-    const t0 = now();
-    try {
-      const d = await api('prepare', {
-        meetingType: S.meetingType,
-        otherLabel: otherLabel(),
-        docTags: S.type.docTags || [],
-        skill: S.skill,
-        model: MODEL_OVERRIDE,
-        docs: S.docs.map((x) => ({ name: x.name, tag: x.tag, text: x.text })),
-      });
-      S.briefs = { other: d.otherBrief, ours: d.ourBrief };
-      S.glossary = d.glossary || [];
-      S.checklist = (d.checklist || []).map((q, i) => ({ id: 'g' + (i + 1), q, asked: false }));
-      buildMatchers();
-      saveDocs();
-      renderDocs();
-      renderGuide();
+    const seq = (S.prepSeq = (S.prepSeq || 0) + 1);
+    const docsSig = docsSignature();
+    const current = () => seq === S.prepSeq && docsSig === docsSignature();
+    const body = {
+      meetingType: S.meetingType,
+      otherLabel: otherLabel(),
+      docTags: S.type.docTags || [],
+      skill: S.skill,
+      model: MODEL_OVERRIDE,
+      docs: S.docs.map((x) => ({ name: x.name, tag: x.tag, text: x.text })),
+    };
+    const ready = (secs) => {
       const n = S.checklist.length;
       const g = S.glossary.length;
-      els.prepareMsg.textContent = `Ready: ${g} term${g === 1 ? '' : 's'} and ${n} question${n === 1 ? '' : 's'} to ask (${fmt(Math.round(now() - t0))}).`;
+      return `Ready: ${g} term${g === 1 ? '' : 's'} and ${n} question${n === 1 ? '' : 's'} to ask` + (secs != null ? ` (${fmt(secs)})` : '') + '.';
+    };
+    const setMsg = (text, state) => { els.prepareMsg.textContent = text; els.prepareMsg.dataset.state = state; };
+    els.prepareBtn.disabled = true;
+    els.prepareBtn.textContent = 'Preparing…';
+    setMsg('This takes about 10 seconds.', 'busy');
+    const t0 = now();
+    try {
+      const d = await api('prepare', { ...body, quality: 'fast' });
+      if (!current()) return;
+      applyPrepared(d, false);
+      setMsg(ready(Math.round(now() - t0)) + ' Adding more terms in the background.', 'upgrading');
     } catch (e) {
-      els.prepareMsg.textContent = 'Prepare failed: ' + e.message;
+      if (current()) setMsg('Prepare failed: ' + e.message, 'failed');
+      return;
     } finally {
       els.prepareBtn.disabled = false;
       els.prepareBtn.textContent = 'Prepare for the call';
     }
+    try {
+      const d = await api('prepare', { ...body, quality: 'smart' });
+      if (!current()) return;
+      if (!d.timedOut && (d.glossary || []).length) applyPrepared(d, true);
+    } catch (e) {
+      console.warn('prepare (smart)', e);
+    }
+    if (current()) setMsg(ready(), 'done');
   }
+
+  // upgrade: merge the smart pass into the fast one. Its terms come first and the fast pass fills gaps.
+  // Mid-call, briefs and questions to ask stay as they are so nothing the rep is using changes under them.
+  function applyPrepared(d, upgrade) {
+    const glossary = d.glossary || [];
+    if (upgrade) {
+      const have = new Set(glossary.map((g) => norm(g.term)));
+      S.glossary = glossary.concat(S.glossary.filter((g) => !have.has(norm(g.term)))).slice(0, 80);
+    } else S.glossary = glossary;
+    if (!upgrade || !S.running) {
+      S.briefs = { other: d.otherBrief, ours: d.ourBrief };
+      const asked = new Set(S.checklist.filter((x) => x.asked).map((x) => norm(x.q)));
+      S.checklist = (d.checklist || []).map((q, i) => ({ id: 'g' + (i + 1), q, asked: asked.has(norm(q)) }));
+    }
+    buildMatchers();
+    saveDocs();
+    renderDocs();
+    renderGuide();
+  }
+  // What Prepare was built from: if the documents, their tags or the skills change while a pass is running, its result is dropped.
+  const docsSignature = () => S.docs.map((x) => x.name + ':' + x.tag + ':' + x.text.length).join('|') + '#' + (S.type ? S.type.id : '') + '#' + S.skill.length + ':' + S.skill.slice(0, 200);
 
 
   // ---------- Past calls ----------

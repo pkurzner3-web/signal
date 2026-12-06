@@ -1,5 +1,7 @@
 // Before the call: turns uploaded documents into an Account brief, a Team brief and a glossary (the term map).
-import { checkPasscode, json, errorResponse, readBody, loadPrompt, fill, clip, geminiJson } from '../lib/server.js';
+import { checkPasscode, json, errorResponse, readBody, loadPrompt, fill, clip, geminiJson, pickModels } from '../lib/server.js';
+
+const SMART_DEADLINE_MS = 45000;
 
 export async function POST(request) {
   const denied = checkPasscode(request);
@@ -28,7 +30,28 @@ export async function POST(request) {
     });
 
     const prefer = typeof body.model === 'string' ? body.model.slice(0, 80) : undefined;
-    const { model, data } = await geminiJson({ tier: 'smart', prompt, maxTokens: 8000, temperature: 0.2, prefer });
+    const opts = { prompt, maxTokens: 8000, temperature: 0.2 };
+    let model, data;
+    if (body.quality !== 'smart') {
+      // Fast pass (the default): about 5 seconds.
+      ({ model, data } = await geminiJson({ ...opts, tier: 'fast', prefer }));
+    } else {
+      // Smart pass: finds more terms, but on the free tier one smart model can take 12 to 160 seconds for the
+      // same request. Ask the top few at once and keep the first answer, with a deadline well inside Vercel's
+      // 60-second limit. Past it, the app quietly keeps the fast pass.
+      const models = await pickModels();
+      const picks = prefer ? [prefer] : models.smart.filter((m) => !/lite/i.test(m)).slice(0, 3);
+      const ctls = picks.map(() => new AbortController());
+      const timer = setTimeout(() => ctls.forEach((c) => c.abort()), SMART_DEADLINE_MS);
+      try {
+        ({ model, data } = await Promise.any(picks.map((m, i) => geminiJson({ ...opts, tier: 'smart', prefer: m, signal: ctls[i].signal }))));
+      } catch {
+        return json({ timedOut: true }); // every pick failed or ran out of time
+      } finally {
+        clearTimeout(timer);
+        ctls.forEach((c) => c.abort()); // stop the slower ones
+      }
+    }
 
     const glossary = (Array.isArray(data.glossary) ? data.glossary : [])
       .filter((g) => g && g.term && g.explanation)

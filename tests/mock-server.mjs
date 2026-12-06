@@ -14,12 +14,16 @@ export function start(port = 4322) {
     if (u.pathname.startsWith('/api/')) {
       let body = ''; for await (const c of req) body += c;
       const b = body ? JSON.parse(body) : {};
-      calls.push({ path: u.pathname, mode: b.mode, notInDocs: b.notInDocs || [] });
+      calls.push({ path: u.pathname, mode: b.mode, quality: b.quality, notInDocs: b.notInDocs || [] });
       const j = (o, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
       if (req.headers['x-passcode'] !== 'test123') return j({ error: 'Wrong passcode.' }, 401);
       if (u.pathname === '/api/auth') return j({ ok: true, assemblyai: true, gemini: true, models: { fast: 'gemini-x-flash-lite', smart: 'gemini-x-flash' }, problem: null });
       if (u.pathname === '/api/token') return j({ token: 'test-token' });
-      if (u.pathname === '/api/prepare') return j({ model: 'm', otherBrief: 'Acme runs AI clusters.', ourBrief: 'We sell memory.', checklist: ['How do you measure success today?', 'Who approves new vendors?'], glossary: [{ term: 'HBM', aliases: ['high bandwidth memory'], explanation: 'Stacked memory next to the GPU.', why: 'Core to our product.' }] });
+      if (u.pathname === '/api/prepare') {
+        const hbm = { term: 'HBM', aliases: ['high bandwidth memory'], explanation: 'Stacked memory next to the GPU.', why: 'Core to our product.' };
+        const kv = { term: 'KV cache', aliases: ['key value cache'], explanation: 'Memory a model keeps of the conversation so far.', why: 'It runs out first on long chats.' };
+        return j({ model: 'm', otherBrief: 'Acme runs AI clusters.', ourBrief: 'We sell memory.', checklist: ['How do you measure success today?', 'Who approves new vendors?'], glossary: b.quality === 'smart' ? [kv, hbm] : [hbm] });
+      }
       if (u.pathname === '/api/analyze') {
         if (failLeft > 0) { failLeft--; return j({ error: 'Gemini is busy' }, 429); }
         if (b.mode === 'concepts') return setTimeout(() => j({ fallback: false, cards: [{ term: 'CXL', full: 'Compute Express Link', short: 'Lets servers share one pool of memory', what: 'A link that lets servers share memory.', here: 'They are evaluating it to cut inference cost.', quote: 'evaluating CXL memory pooling' }] }), 200);

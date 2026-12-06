@@ -25,6 +25,11 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     await page.setInputFiles('#docFiles', { name: 'one-pager.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional product one-pager about HBM.') });
     await page.click('#prepareBtn');
     await page.waitForFunction(() => /Ready/.test(document.getElementById('prepareMsg').textContent));
+    // Prepare: the fast pass first, then the smart pass adds terms in the background
+    await page.waitForFunction(() => document.getElementById('prepareMsg').dataset.state === 'done');
+    assert.deepEqual(calls.filter((c) => c.path === '/api/prepare').map((c) => c.quality), ['fast', 'smart']);
+    assert.deepEqual(await page.evaluate(() => window.__signal.S.glossary.map((g) => g.term)), ['KV cache', 'HBM'], 'smart terms merged in');
+    assert.match(await page.$eval('#prepareMsg', (e) => e.textContent), /^Ready: 2 terms and 2 questions to ask\.$/);
     await page.click('#closeDrawer');
 
     const headerButtons = () => page.$$eval('.topbar .controls > .btn, .topbar .controls > label.btn, .topbar .menu > summary', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent.trim().replace(/\s+\d+$/, '')));
