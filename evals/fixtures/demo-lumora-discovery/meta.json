@@ -1,0 +1,15 @@
+{
+ "type": "sales",
+ "you": "rep",
+ "source": "Demo script for the Loom video (Dec 6). Buyer questions carry their own expected reply.",
+ "docs": [
+  {
+   "file": "../_docs/lumora-one-pager.md",
+   "tag": "team"
+  },
+  {
+   "file": "../_docs/lumora-battlecard.md",
+   "tag": "team"
+  }
+ ]
+}

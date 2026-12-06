@@ -1,0 +1,151 @@
+{
+ "title": "Demo: Lumora discovery call with an AI inference startup",
+ "tts": "gemini",
+ "ttsModel": "gemini-2.5-flash-preview-tts",
+ "voices": {
+  "rep": "Kore",
+  "prospect": "Charon"
+ },
+ "turns": [
+  {
+   "speaker": "rep",
+   "text": "Thanks for making time today, Marcus. To start, how are you serving models in production?",
+   "moments": []
+  },
+  {
+   "speaker": "prospect",
+   "text": "We run vLLM on our own cluster of H100s. Our biggest customers send really long documents, so the KV cache keeps outgrowing GPU memory, and our p95 latency spikes every time it does.",
+   "moments": [
+    {
+     "type": "term",
+     "term": "vLLM",
+     "keywords": [
+      "vLLM"
+     ]
+    },
+    {
+     "type": "term",
+     "term": "H100s",
+     "keywords": [
+      "H100"
+     ]
+    },
+    {
+     "type": "term",
+     "term": "KV cache",
+     "keywords": [
+      "KV cache"
+     ]
+    },
+    {
+     "type": "term",
+     "term": "p95 latency",
+     "keywords": [
+      "p95"
+     ]
+    }
+   ]
+  },
+  {
+   "speaker": "rep",
+   "text": "That sounds painful. How are you handling it today?",
+   "moments": []
+  },
+  {
+   "speaker": "prospect",
+   "text": "Right now we lean on PagedAttention and cap context at thirty-two thousand tokens, which our customers hate. Finance also wants us to stop buying GPUs just for the memory. So we're looking at CXL memory pooling, and we've had one call with Vantage Fabric.",
+   "moments": [
+    {
+     "type": "term",
+     "term": "PagedAttention",
+     "keywords": [
+      "paged attention",
+      "pagedattention"
+     ]
+    },
+    {
+     "type": "term",
+     "term": "CXL",
+     "keywords": [
+      "CXL"
+     ]
+    },
+    {
+     "type": "term",
+     "term": "Vantage Fabric",
+     "keywords": [
+      "Vantage Fabric"
+     ]
+    }
+   ]
+  },
+  {
+   "speaker": "rep",
+   "text": "Got it. What would a pilot need to show for you to move forward?",
+   "moments": []
+  },
+  {
+   "speaker": "prospect",
+   "text": "Tokens per second per dollar, and p95 latency that stays inside our SLA. Quick question though. Does your plugin work with vLLM, or would we have to switch serving stacks?",
+   "moments": [
+    {
+     "type": "doc_question",
+     "term": "Does your plugin work with vLLM, or would we have to switch serving stacks?",
+     "keywords": [
+      "vllm"
+     ],
+     "expect": "answer"
+    }
+   ],
+   "pauseAfterMs": 3500
+  },
+  {
+   "speaker": "rep",
+   "text": "Yes, it works with vLLM through our plugin, so you keep your serving stack.",
+   "moments": []
+  },
+  {
+   "speaker": "prospect",
+   "text": "Good. We're also adding AMD MI300X nodes next quarter. Do you support AMD MI300X GPUs?",
+   "moments": [
+    {
+     "type": "doc_question",
+     "term": "Do you support AMD MI300X GPUs?",
+     "keywords": [
+      "mi300",
+      "amd"
+     ],
+     "expect": "not_in_docs"
+    }
+   ],
+   "pauseAfterMs": 3500
+  },
+  {
+   "speaker": "rep",
+   "text": "Let me confirm MI300X support with our team and get back to you today.",
+   "moments": []
+  },
+  {
+   "speaker": "prospect",
+   "text": "Sounds good. One more thing. Our security team will want to review anything that sits in the rack, and that usually takes a couple of months.",
+   "moments": []
+  },
+  {
+   "speaker": "rep",
+   "text": "Understood. Who else needs to sign off besides security?",
+   "moments": []
+  },
+  {
+   "speaker": "prospect",
+   "text": "Our VP of infrastructure owns the budget. She'll want a business case in tokens per dollar before our January planning cycle.",
+   "moments": [],
+   "ttsModel": "gemini-3.8-flash-lite-tts"
+  },
+  {
+   "speaker": "rep",
+   "text": "Great. I'll send our security pack and a pilot proposal this week.",
+   "moments": [],
+   "ttsModel": "gemini-3.8-flash-lite-tts"
+  }
+ ]
+}

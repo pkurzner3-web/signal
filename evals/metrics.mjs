@@ -90,7 +90,7 @@ export function termCards(session, moments, offsetMs = 0, windowMs = 30000) {
 }
 
 // Buyer's question to the rep ("doc_question" moments): did Signal answer from the docs, show Not in docs, or nothing?
-// meta.expect.doc_question says which is right for the fixture's documents.
+// meta.expect.doc_question says which is right for the fixture's documents; a moment's own "expect" overrides it.
 export function docQuestion(session, moments, offsetMs = 0, expect = null, windowMs = 30000) {
   const qs = (moments || []).filter((m) => m.type === 'doc_question');
   if (!qs.length) return null;
@@ -100,7 +100,7 @@ export function docQuestion(session, moments, offsetMs = 0, expect = null, windo
     const ans = (session.docAnswers || []).filter(within).sort((a, b) => a.at - b.at)[0];
     const gap = (session.notInDocs || []).filter(within).sort((a, b) => a.at - b.at)[0];
     const first = [ans && { kind: 'answer', at: ans.at }, gap && { kind: 'not_in_docs', at: gap.at }].filter(Boolean).sort((a, b) => a.at - b.at)[0];
-    return { question: m.term, outcome: first ? first.kind : 'none', seconds: first ? round(Math.max(0, first.at - t0) / 1000, 1) : null, right: expect ? (first ? first.kind : 'none') === expect : null };
+    return { question: m.term, outcome: first ? first.kind : 'none', seconds: first ? round(Math.max(0, first.at - t0) / 1000, 1) : null, right: (m.expect || expect) ? (first ? first.kind : 'none') === (m.expect || expect) : null };
   });
   return detail;
 }
