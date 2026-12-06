@@ -15,6 +15,7 @@ export async function POST(request) {
       skill: clip(b.skill, 5000),
       other_label: clip(b.otherLabel || 'Other side', 40),
       other_brief: clip(b.otherBrief, 3000),
+      about: clip(b.about, 1000) || '(not given)',
     };
 
     if (b.mode === 'concepts') {
@@ -118,6 +119,7 @@ export async function POST(request) {
         their_questions: lines(b.theirQuestions),
         doc_answered: lines(b.docAnswered),
         not_in_docs: lines(b.notInDocs),
+        call_with: str(b.callWith, 120) || '(not given)',
         summary: clip(b.summary, 1500),
         notes: clip(JSON.stringify(b.notes || {}), 4000),
         transcript: clip(b.transcript, 40000),

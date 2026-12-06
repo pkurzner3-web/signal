@@ -20,14 +20,42 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     await page.waitForTimeout(300);
     assert.equal(await page.$eval('#debugBar', (e) => e.hidden), true, 'debug info is hidden by default');
 
-    // Prepare docs so the docs path and guide questions are exercised
+    assert.equal(await page.$eval('#meetingType option:checked', (e) => e.textContent), 'Sales call');
+    // Your context: what you sell and about you, used on every call
     await page.click('#docsBtn');
-    await page.setInputFiles('#docFiles', { name: 'one-pager.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional product one-pager about HBM.') });
+    assert.equal(await page.$eval('#noContext', (e) => e.hidden), false, 'Call setup points to Your context when it is empty');
+    await page.click('#openContext');
+    assert.equal(await page.$eval('#drawer', (e) => e.hidden), true, 'one panel at a time');
+    assert.equal(await page.$eval('#contextDrawer', (e) => e.hidden), false);
+    assert.equal(await page.$eval('#oursTitle', (e) => e.textContent), 'Your product and company');
+    await page.setInputFiles('#oursFiles', { name: 'one-pager.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional product one-pager about HBM.') });
+    await page.fill('#aboutYou', 'New AE. Goal this quarter: 3 pilots.');
+    assert.equal(await page.$eval('#contextCount', (e) => e.textContent), '1');
+    // Call setup: only this call. What it's for picks the skills; who it's with; what you know about them
+    await page.click('#docsBtn');
+    assert.equal(await page.$eval('#contextDrawer', (e) => e.hidden), true);
+    assert.equal(await page.$eval('#noContext', (e) => e.hidden), true);
+    assert.deepEqual(await page.$$eval('#purposeList .skill-name', (els) => els.map((e) => e.textContent)), ['Discovery', 'Qualification']);
+    assert.equal(await page.$eval('input[name="purpose"]:checked', (e) => e.value), 'discovery', 'Discovery by default');
+    await page.check('input[name="purpose"][value="qualification"]');
+    assert.equal(await page.$eval('#thisTitle', (e) => e.textContent), 'What you know about them');
+    await page.setInputFiles('#thisFiles', { name: 'acme-notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Acme runs AI clusters in three regions.') });
+    await page.fill('#callWith', 'Acme');
+    await page.press('#callWith', 'Tab');
+    assert.deepEqual(await page.$$eval('#oursList .name', (els) => els.map((e) => e.textContent)), ['one-pager.txt']);
+    assert.deepEqual(await page.$$eval('#thisList .name', (els) => els.map((e) => e.textContent)), ['acme-notes.txt']);
+    assert.equal(await page.$eval('#pastHint', (e) => e.hidden), true, 'no past calls with Acme yet');
     await page.click('#prepareBtn');
     await page.waitForFunction(() => /Ready/.test(document.getElementById('prepareMsg').textContent));
     // Prepare: the fast pass first, then the smart pass adds terms in the background
     await page.waitForFunction(() => document.getElementById('prepareMsg').dataset.state === 'done');
     assert.deepEqual(calls.filter((c) => c.path === '/api/prepare').map((c) => c.quality), ['fast', 'smart']);
+    assert.equal(calls.find((c) => c.path === '/api/prepare').callWith, 'Acme', 'Prepare knows who the call is with');
+    assert.deepEqual(calls.find((c) => c.path === '/api/prepare').docTags, ['team', 'account']);
+    const firstPrep = calls.find((c) => c.path === '/api/prepare');
+    assert.match(firstPrep.skill, /MEDDICC/, 'Qualification adds MEDDICC');
+    assert.equal(firstPrep.meetingType, 'Sales call (qualification)');
+    assert.equal(firstPrep.about, 'New AE. Goal this quarter: 3 pilots.', 'About you goes to Prepare');
     assert.deepEqual(await page.evaluate(() => window.__signal.S.glossary.map((g) => g.term)), ['KV cache', 'HBM'], 'smart terms merged in');
     assert.match(await page.$eval('#prepareMsg', (e) => e.textContent), /^Ready: 2 terms and 2 questions to ask\.$/);
     await page.click('#closeDrawer');
@@ -44,6 +72,9 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
       s.onTurn('file', { turn_order: 1, transcript: 'We run about 12,000 H100s', end_of_turn: false, words: [{ text: 'We', start: 0, end: 200 }, { text: "n't", start: 300, end: 500 }] });
     });
     assert.equal(await page.$eval('.turn-group.interim .text', (e) => e.textContent), 'We run about 12,000 H100s');
+    // A model name mid-sentence asks for a card right away, without waiting for 18 words or the end of the turn
+    for (let i = 0; i < 20 && !calls.some((c) => c.mode === 'concepts'); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(calls.some((c) => c.mode === 'concepts' && /H100s/.test(c.latest || '')), 'jargon in a partial sends a card request at once');
     // During a call the header keeps the same buttons in the same places; Stop and Live sit in the Transcript header
     assert.deepEqual(await headerButtons(), before, 'header does not change during a call');
     assert.equal(await page.$eval('#startBtn', (e) => e.disabled), true, 'Start greys out instead of disappearing');
@@ -189,11 +220,21 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     assert.equal(exp.docAnswers.length, 1, 'answers are in the export');
     assert.equal(exp.notInDocs.length, 1, 'questions not in the docs are in the export');
     assert.ok(calls.some((c) => c.mode === 'recap' && c.notInDocs.includes('Confirm AMD MI300 support')), 'recap is told what was not in the docs');
+    assert.ok(calls.filter((c) => c.mode === 'answer').every((c) => c.excerpts.every((n) => n === 'one-pager.txt')), 'answers use only your company docs');
+    // This call's docs and name were saved with the call, then cleared for the next one; company docs stay
+    assert.equal(await page.$eval('#callWith', (e) => e.value), '');
+    assert.deepEqual(await page.$$eval('#thisList .name', (els) => els.length), 0);
+    assert.deepEqual(await page.$$eval('#oursList .name', (els) => els.map((e) => e.textContent)), ['one-pager.txt']);
+    assert.match(await page.$eval('#prepareMsg', (e) => e.textContent), /saved with it in Past calls and cleared/);
+    const saved = await page.evaluate(() => { const id = window.__signal.S.callId; return JSON.parse(localStorage.getItem('signal.call.' + id)); });
+    assert.equal(saved.with, 'Acme');
+    assert.deepEqual(saved.callDocs.map((d) => d.name), ['acme-notes.txt']);
 
     // Past calls: the call saved itself, survives a reload, and reopens with the rep's edits
     await page.evaluate(() => window.__signal.saveCall());
     await page.click('#callsBtn');
     assert.equal(await page.$eval('#callList .call-title', (e) => e.textContent), 'Acme: CXL pooling pilot', 'the recap names the call');
+    assert.match(await page.$eval('#callList .call-meta', (e) => e.textContent), /Qualification/, 'what the call was for is saved with it');
     assert.ok(await page.$eval('#callsMenu .calls-panel', (e) => getComputedStyle(e).position === 'absolute'), 'Past calls drops down like Settings');
     await page.click('#transcript'); // a click elsewhere closes it
     assert.equal(await page.$eval('#callsMenu', (e) => e.open), false);
@@ -218,6 +259,25 @@ test('live session flow: interim text, speakers, retries, questions, tracing, gu
     assert.match(await page.$eval('#recapBody [data-key="open"]', (e) => e.textContent), /AMD/);
     assert.equal(await page.$eval('#nextDetails', (e) => e.open), false, 'opens in the after-call layout');
     assert.match(await page.evaluate(() => window.__signal.exportSession().recap), /by Friday/, 'Copy as CRM notes uses the saved edits');
+
+    // Next call with Acme: the last call's recap feeds Prepare, and its open item comes first
+    await page.click('#pastClose');
+    await page.click('#docsBtn');
+    await page.fill('#callWith', 'Acme');
+    assert.match(await page.$eval('#pastHint', (e) => e.textContent), /^1 past call with Acme\./);
+    await page.press('#callWith', 'Tab');
+    await page.click('#prepareBtn');
+    await page.waitForFunction(() => document.getElementById('prepareMsg').dataset.state === 'done');
+    const prep = calls.filter((c) => c.path === '/api/prepare').pop();
+    assert.match(prep.pastCalls, /Acme intro with Dana/, 'past recap is sent with its name');
+    assert.match(prep.pastCalls, /Open questions: .*AMD/, 'and its open questions');
+    assert.match(await page.$eval('#guideList li', (e) => e.textContent), /^Last time you asked about AMD MI300.*Last call$/, 'questions to ask start with the follow-up');
+    await page.click('#closeDrawer');
+    await page.evaluate(() => { const s = window.__signal; s.resetSession(); s.S.running = true; s.seedFollowUp(); });
+    assert.match(await page.$eval('#nextMove', (e) => e.textContent), /Open from your last call with Acme.*Last time you asked about AMD MI300/, 'first Next move closes the loop');
+    await page.evaluate(() => { const s = window.__signal; s.S.running = false; s.resetSession(); });
+    await page.click('#callsBtn');
+    await page.click('#callList .call-open'); // back to the saved call, to remove it below
     // Removing a call asks once more first
     await page.click('#callsBtn');
     await page.click('#callList .call-del');

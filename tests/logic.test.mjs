@@ -66,9 +66,18 @@ test('percentile and clock helpers', () => {
   assert.equal(L.formatClock(75000), '1:15');
 });
 
+test('jargonCandidates spots acronyms and model names in raw live text', () => {
+  assert.deepEqual([...L.jargonCandidates('We run vLLM on A100s and our p99 TTFT is bad.')], ['vLLM', 'A100s', 'p99', 'TTFT']);
+  assert.deepEqual([...L.jargonCandidates("Is it SOC2 Type II? We need a VPC's deploy, VPC again.")], ['SOC2', 'VPC'], 'roman numerals, possessives and repeats skipped');
+  assert.deepEqual([...L.jargonCandidates('I think OK, the CEO said Q3, about 400 GPUs and 10x cost at 2,000 ms.')], [], 'everyday words and numbers with units skipped');
+  assert.deepEqual([...L.jargonCandidates('we put it in pinecone')], [], 'lowercase names are left to the turn-end check');
+  assert.deepEqual([...L.jargonCandidates('We tried Int8 on1 model in fp16')], ['Int8', 'fp16'], 'a half-heard "on one" is not jargon');
+});
+
 test('findQuestion picks the last real question and skips statements', () => {
   assert.equal(L.findQuestion('We run vLLM today. Does your appliance work with vLLM?'), 'Does your appliance work with vLLM?');
   assert.equal(L.findQuestion('We run about four hundred H100s. Latency spikes on long context.'), '');
+  assert.equal(L.findQuestion('Is CXL 3.0 supported, or only 2.0?'), 'Is CXL 3.0 supported, or only 2.0?', 'a dot in a number does not split the question');
   assert.equal(L.findQuestion('Right?'), '', 'too short to be a real question');
   assert.equal(L.findQuestion('so we looked at pooling last year'), '', 'unpunctuated text needs a question opener');
   assert.equal(L.findQuestion('How much latency does pooling add'), 'How much latency does pooling add');

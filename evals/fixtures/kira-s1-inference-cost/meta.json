@@ -1,0 +1,18 @@
+{
+  "type": "sales",
+  "you": "rep",
+  "source": "Kira's Run A script s1",
+  "docs": [
+    {
+      "file": "../_docs/lumora-one-pager.md",
+      "tag": "team"
+    },
+    {
+      "file": "../_docs/lumora-battlecard.md",
+      "tag": "team"
+    }
+  ],
+  "expect": {
+    "doc_question": "answer"
+  }
+}

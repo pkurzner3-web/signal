@@ -54,7 +54,8 @@ export function momentCoverage(session, moments, windowMs = 15000, offsetMs = 0)
   const shown = []
     .concat((session.questionsShown || []).map((q) => ({ at: q.at, text: [q.q, q.why].join(' ') })))
     .concat((session.cards || []).map((c) => ({ at: c.at, text: [c.term, c.what, c.here].join(' ') })))
-    .concat((session.docAnswers || []).map((a) => ({ at: a.at, text: [a.question, a.answer].join(' ') })));
+    .concat((session.docAnswers || []).map((a) => ({ at: a.at, text: [a.question, a.answer].join(' ') })))
+    .concat((session.notInDocs || []).map((a) => ({ at: a.at, text: [a.question, a.say].join(' ') })));
   const detail = moments.map((m) => {
     const t0 = m.time - offsetMs; // app times count from when streaming began, offsetMs into the file
     const hit = shown
@@ -65,6 +66,42 @@ export function momentCoverage(session, moments, windowMs = 15000, offsetMs = 0)
   });
   const covered = detail.filter((d) => d.covered);
   return { coverage: round(covered.length / detail.length), medianSeconds: median(covered.map((d) => d.seconds)), detail };
+}
+
+// Term cards: for each technical term in the script ("term" moments, timed to when the word is spoken),
+// did a concept card for it appear, and how many seconds after the word?
+const simple = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\bii\b/g, '2').trim(); // "Type II" = "Type 2"
+function cardMatches(card, term) {
+  const t = simple(term);
+  return [card.term, card.full, card.short].map(simple).filter(Boolean).some((c) => c === t || c.includes(t) || (c.length > 2 && t.includes(c)));
+}
+export function termCards(session, moments, offsetMs = 0, windowMs = 30000) {
+  const terms = (moments || []).filter((m) => m.type === 'term');
+  if (!terms.length) return { found: null, medianSeconds: null, detail: [] };
+  const cards = session.cards || [];
+  const detail = terms.map((m) => {
+    const t0 = m.time - offsetMs;
+    const hit = cards.filter((c) => cardMatches(c, m.term) && c.at >= t0 - 1000 && c.at <= t0 + windowMs).sort((a, b) => a.at - b.at)[0];
+    return { term: m.term, found: Boolean(hit), seconds: hit ? round(Math.max(0, hit.at - t0) / 1000, 1) : null };
+  });
+  const found = detail.filter((d) => d.found);
+  return { found: round(found.length / detail.length), medianSeconds: median(found.map((d) => d.seconds)), detail };
+}
+
+// Buyer's question to the rep ("doc_question" moments): did Signal answer from the docs, show Not in docs, or nothing?
+// meta.expect.doc_question says which is right for the fixture's documents.
+export function docQuestion(session, moments, offsetMs = 0, expect = null, windowMs = 30000) {
+  const qs = (moments || []).filter((m) => m.type === 'doc_question');
+  if (!qs.length) return null;
+  const detail = qs.map((m) => {
+    const t0 = m.time - offsetMs;
+    const within = (a) => a.at >= t0 - 1000 && a.at <= t0 + windowMs;
+    const ans = (session.docAnswers || []).filter(within).sort((a, b) => a.at - b.at)[0];
+    const gap = (session.notInDocs || []).filter(within).sort((a, b) => a.at - b.at)[0];
+    const first = [ans && { kind: 'answer', at: ans.at }, gap && { kind: 'not_in_docs', at: gap.at }].filter(Boolean).sort((a, b) => a.at - b.at)[0];
+    return { question: m.term, outcome: first ? first.kind : 'none', seconds: first ? round(Math.max(0, first.at - t0) / 1000, 1) : null, right: expect ? (first ? first.kind : 'none') === expect : null };
+  });
+  return detail;
 }
 
 export function churnPerMinute(session) {
@@ -94,8 +131,12 @@ export function reliability(session) {
   };
 }
 
-export function computeMetrics(session, gold, moments, offsetMs) {
-  const cov = momentCoverage(session, moments, 15000, offsetMs != null ? offsetMs : (session.meta && session.meta.audioOffsetMs) || 0);
+export function computeMetrics(session, gold, moments, offsetMs, expect) {
+  const off = offsetMs != null ? offsetMs : (session.meta && session.meta.audioOffsetMs) || 0;
+  const cov = momentCoverage(session, moments, 15000, off);
+  const tc = termCards(session, moments, off);
+  const dq = docQuestion(session, moments, off, expect && expect.doc_question);
+  const dqRight = dq && dq.filter((d) => d.right != null);
   return Object.assign(
     {
       final_wer: finalWer(session, gold),
@@ -106,10 +147,14 @@ export function computeMetrics(session, gold, moments, offsetMs) {
       churn_per_min: churnPerMinute(session),
       questions_shown: (session.questionsShown || []).length,
       cards_shown: (session.cards || []).length,
+      term_cards_found: tc.found,
+      term_card_median_s: tc.medianSeconds,
+      doc_question_right: dqRight && dqRight.length ? round(dqRight.filter((d) => d.right).length / dqRight.length) : null,
+      doc_question_s: dq ? median(dq.map((d) => d.seconds).filter((x) => x != null)) : null,
     },
     latency(session),
     reliability(session),
-    { _moments: cov.detail },
+    { _moments: cov.detail, _terms: tc.detail, _doc_question: dq },
   );
 }
 

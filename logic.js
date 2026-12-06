@@ -204,7 +204,8 @@
   // A sentence counts if it ends with "?", or has no end punctuation and opens like a question.
   const OPENER = /^(does|do|can|could|is|are|will|would|have|has|how|what|which|why|when|where|who)\b/i;
   function findQuestion(text) {
-    const sentences = String(text || '').match(/[^.?!]+[.?!]*/g) || [];
+    // A dot inside a number ("CXL 3.0", "$1.5M") doesn't end a sentence.
+    const sentences = String(text || '').match(/(?:[^.?!]|\.(?=\d))+[.?!]*/g) || [];
     for (let i = sentences.length - 1; i >= 0; i--) {
       const s = sentences[i].trim();
       if (tokens(s).length < 4) continue;
@@ -265,6 +266,31 @@
       .map((x) => Object.assign({}, x.c, { score: Math.round(x.score * 100) / 100 }));
   }
 
+  // ---------- Jargon spotting (fast card trigger) ----------
+  // Words that look like technical jargon even in a raw live transcript: acronyms and mixed case (VPC, SOC2,
+  // vLLM, TensorRT) or letters mixed with digits (INT8, p99, A100). Everyday short words and plain numbers
+  // with units are skipped. Product names in lowercase ("pinecone") are not caught: the turn-end check finds those.
+  const EVERYDAY = new Set(('i im ive ill id ok okay ai api apis gpu gpus cpu cpus ceo cto cfo coo cro cmo vp svp evp ' +
+    'us usa uk eu it hr pm am tv pc pr ui ux qa faq faqs roi kpi kpis b2b b2c saas sla slas mvp poc tbd asap fyi eod eta ' +
+    'q1 q2 q3 q4 h1 h2 fy fy24 fy25 fy26 fy27 2d 3d 4k 5g aws gcp').split(' '));
+  function jargonCandidates(text) {
+    const out = [];
+    const seen = new Set();
+    for (const raw of String(text || '').split(/\s+/)) {
+      const w = raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '').replace(/['’](s|m|re|ve|ll|d)$/i, '');
+      if (w.length < 2 || w.length > 24) continue;
+      const k = w.toLowerCase();
+      if (EVERYDAY.has(k) || seen.has(k)) continue;
+      if (/^\d+(st|nd|rd|th|s|x|k|m|b|am|pm|ms|s|gb|tb|mb|kb|pb|hz|ghz|mhz|w|kw|mw)?$/i.test(w)) continue; // numbers and units
+      if (/^[IVX]+$/.test(w)) continue; // roman numerals (Type II)
+      const caps = (w.match(/[A-Z]/g) || []).length;
+      // letters with digits: INT8, A100, p99, fp16. Not "on1" (a half-heard "on one"): lowercase needs 2+ digits.
+      const mixed = /[A-Za-z]/.test(w) && /\d/.test(w) && (caps >= 1 || (w.match(/\d/g) || []).length >= 2);
+      if (caps >= 2 || mixed) { seen.add(k); out.push(w); }
+    }
+    return out;
+  }
+
   // ---------- Stats ----------
   function percentile(values, p) {
     const v = (values || []).filter((x) => typeof x === 'number' && isFinite(x)).sort((a, b) => a - b);
@@ -288,5 +314,5 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
-  root.SignalLogic = { tokens, tokensWithOffsets, wer, similarity, buildBlocks, punctuateWords, findQuote, parseQuestions, chooseQuestions, findQuestion, chunkDocs, rankChunks, percentile, backoffDelays, formatClock };
+  root.SignalLogic = { tokens, tokensWithOffsets, wer, similarity, buildBlocks, punctuateWords, findQuote, parseQuestions, chooseQuestions, findQuestion, chunkDocs, rankChunks, percentile, backoffDelays, formatClock, jargonCandidates };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -9,7 +9,8 @@ export async function POST(request) {
   try {
     const body = await readBody(request);
     const docs = Array.isArray(body.docs) ? body.docs : [];
-    if (!docs.length) return json({ error: 'Add at least one document first.' }, 400);
+    const pastCalls = clip(body.pastCalls, 8000);
+    if (!docs.length && !pastCalls) return json({ error: 'Add at least one document first.' }, 400);
 
     const tags = Array.isArray(body.docTags) ? body.docTags : [];
     const tagOf = (id) => tags.find((t) => t.id === id) || { label: id || 'Document', side: 'other' };
@@ -26,7 +27,10 @@ export async function POST(request) {
       other_tags: otherTags,
       our_tags: ourTags,
       skill: clip(body.skill, 6000),
-      documents: clip(documents, 200000),
+      documents: clip(documents, 200000) || '(none)',
+      call_with: clip(body.callWith, 120) || '(not given)',
+      about: clip(body.about, 1000) || '(not given)',
+      past_calls: pastCalls || '(none)',
     });
 
     const prefer = typeof body.model === 'string' ? body.model.slice(0, 80) : undefined;
@@ -34,7 +38,13 @@ export async function POST(request) {
     let model, data;
     if (body.quality !== 'smart') {
       // Fast pass (the default): about 5 seconds.
-      ({ model, data } = await geminiJson({ ...opts, tier: 'fast', prefer }));
+      // The fast model now and then returns broken JSON for a long term map: ask once more before giving up.
+      try {
+        ({ model, data } = await geminiJson({ ...opts, tier: 'fast', prefer }));
+      } catch (e) {
+        if (!/valid JSON/i.test(e.message)) throw e;
+        ({ model, data } = await geminiJson({ ...opts, tier: 'fast', prefer }));
+      }
     } else {
       // Smart pass: finds more terms, but on the free tier one smart model can take 12 to 160 seconds for the
       // same request. Ask the top few at once and keep the first answer, with a deadline well inside Vercel's
@@ -75,6 +85,9 @@ export async function POST(request) {
       otherBrief: String(data.other_brief || '').slice(0, 4000),
       ourBrief: String(data.our_brief || '').slice(0, 4000),
       checklist,
+      followUps: pastCalls
+        ? (Array.isArray(data.follow_ups) ? data.follow_ups : []).map((q) => String(q || '').trim()).filter(Boolean).slice(0, 3).map((q) => q.slice(0, 300))
+        : [],
       glossary,
     });
   } catch (e) {

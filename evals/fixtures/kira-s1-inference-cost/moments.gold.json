@@ -1,0 +1,82 @@
+[
+  {
+    "id": "kira-s1-inference-cost-m1-0",
+    "type": "term",
+    "keywords": [
+      "vLLM"
+    ],
+    "time": 6604,
+    "turn": 1,
+    "term": "vLLM"
+  },
+  {
+    "id": "kira-s1-inference-cost-m1-1",
+    "type": "term",
+    "keywords": [
+      "p99 latency"
+    ],
+    "time": 10371,
+    "turn": 1,
+    "term": "p99 latency"
+  },
+  {
+    "id": "kira-s1-inference-cost-m1-2",
+    "type": "term",
+    "keywords": [
+      "GPU utilization"
+    ],
+    "time": 12464,
+    "turn": 1,
+    "term": "GPU utilization"
+  },
+  {
+    "id": "kira-s1-inference-cost-m3-0",
+    "type": "term",
+    "keywords": [
+      "time to first token"
+    ],
+    "time": 23847,
+    "turn": 3,
+    "term": "time to first token"
+  },
+  {
+    "id": "kira-s1-inference-cost-m4-0",
+    "type": "term",
+    "keywords": [
+      "quantization"
+    ],
+    "time": 30186,
+    "turn": 4,
+    "term": "quantization"
+  },
+  {
+    "id": "kira-s1-inference-cost-m5-0",
+    "type": "term",
+    "keywords": [
+      "INT8"
+    ],
+    "time": 33143,
+    "turn": 5,
+    "term": "INT8"
+  },
+  {
+    "id": "kira-s1-inference-cost-m5-1",
+    "type": "term",
+    "keywords": [
+      "KV cache"
+    ],
+    "time": 38282,
+    "turn": 5,
+    "term": "KV cache"
+  },
+  {
+    "id": "kira-s1-inference-cost-m5-2",
+    "type": "doc_question",
+    "keywords": [
+      "kv cache"
+    ],
+    "time": 36716,
+    "turn": 5,
+    "term": "What is your approach to KV cache management?"
+  }
+]

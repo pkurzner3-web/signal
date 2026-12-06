@@ -14,7 +14,7 @@ export function start(port = 4322) {
     if (u.pathname.startsWith('/api/')) {
       let body = ''; for await (const c of req) body += c;
       const b = body ? JSON.parse(body) : {};
-      calls.push({ path: u.pathname, mode: b.mode, quality: b.quality, notInDocs: b.notInDocs || [] });
+      calls.push({ path: u.pathname, mode: b.mode, latest: b.latest, quality: b.quality, notInDocs: b.notInDocs || [], callWith: b.callWith, pastCalls: b.pastCalls, skill: b.skill, about: b.about, meetingType: b.meetingType, docTags: (b.docs || []).map((d) => d.tag), excerpts: (b.excerpts || []).map((x) => x.name) });
       const j = (o, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
       if (req.headers['x-passcode'] !== 'test123') return j({ error: 'Wrong passcode.' }, 401);
       if (u.pathname === '/api/auth') return j({ ok: true, assemblyai: true, gemini: true, models: { fast: 'gemini-x-flash-lite', smart: 'gemini-x-flash' }, problem: null });
@@ -22,7 +22,7 @@ export function start(port = 4322) {
       if (u.pathname === '/api/prepare') {
         const hbm = { term: 'HBM', aliases: ['high bandwidth memory'], explanation: 'Stacked memory next to the GPU.', why: 'Core to our product.' };
         const kv = { term: 'KV cache', aliases: ['key value cache'], explanation: 'Memory a model keeps of the conversation so far.', why: 'It runs out first on long chats.' };
-        return j({ model: 'm', otherBrief: 'Acme runs AI clusters.', ourBrief: 'We sell memory.', checklist: ['How do you measure success today?', 'Who approves new vendors?'], glossary: b.quality === 'smart' ? [kv, hbm] : [hbm] });
+        return j({ model: 'm', otherBrief: 'Acme runs AI clusters.', ourBrief: 'We sell memory.', checklist: ['How do you measure success today?', 'Who approves new vendors?'], followUps: b.pastCalls ? ["Last time you asked about AMD MI300 support. I'm confirming it with our team today."] : [], glossary: b.quality === 'smart' ? [kv, hbm] : [hbm] });
       }
       if (u.pathname === '/api/analyze') {
         if (failLeft > 0) { failLeft--; return j({ error: 'Gemini is busy' }, 429); }

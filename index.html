@@ -27,12 +27,13 @@
     <header class="topbar">
       <div class="brand"><span class="dot" id="liveDot"></span>Signal</div>
       <label for="meetingType" class="sr-only">Call type</label>
-      <select id="meetingType" class="meeting-select" title="Call type"><option>Sales discovery</option></select>
+      <select id="meetingType" class="meeting-select" title="Call type"><option>Sales call</option></select>
       <span id="status" class="chip" role="status" hidden></span>
       <div class="controls">
         <button id="startBtn" class="btn primary" type="button">Start live call</button>
         <label class="btn" for="testFile" id="testLabel">Test with audio file</label>
         <input id="testFile" type="file" accept="audio/*,video/*" hidden>
+        <button id="contextBtn" class="btn" type="button">Your context <span id="contextCount" class="count">0</span></button>
         <button id="docsBtn" class="btn" type="button">Call setup <span id="docCount" class="count">0</span></button>
         <details id="callsMenu" class="menu">
           <summary id="callsBtn" class="btn">Past calls</summary>
@@ -92,7 +93,7 @@
         <button id="jumpLive" class="btn jump" type="button" hidden>Jump to live</button>
         <div id="transcript" class="transcript">
           <div class="empty" id="transcriptEmpty">
-            <p><b>1. Pick the call type</b> next to Signal, then open <b>Call setup</b> to add documents and choose skills.</p>
+            <p><b>1. Add what you sell</b> once in <b>Your context</b>, then open <b>Call setup</b> for this call: what it's for and who it's with.</p>
             <p><b>2. Start live call</b>: pick the browser tab with your Zoom, Meet or Teams call and tick <b>Share tab audio</b>. Your mic is labeled You.</p>
             <p>Or <b>Test with audio file</b> to play a recording through Signal, no call needed.</p>
           </div>
@@ -151,24 +152,59 @@
     </div>
     <p class="muted" id="setupIntro"></p>
 
-    <h3 class="drawer-sub">Skills</h3>
-    <div id="skillList" class="skill-list"></div>
+    <section class="ctx-block" aria-labelledby="purposeLabel">
+      <h3 class="drawer-sub" id="purposeLabel">What's this call for?</h3>
+      <div id="purposeList" class="skill-list" role="radiogroup" aria-labelledby="purposeLabel"></div>
+    </section>
 
-    <h3 class="drawer-sub">Documents</h3>
-    <p class="muted" id="docHelp"></p>
-    <div class="upload-row">
-      <label for="docTag">Tag</label>
-      <select id="docTag"></select>
-      <label class="btn" for="docFiles">Add files</label>
-      <input id="docFiles" type="file" multiple accept=".pdf,.txt,.md,.csv,text/plain,application/pdf" hidden>
-    </div>
-    <ul id="docList" class="doc-list"></ul>
+    <section class="ctx-block">
+      <h3 class="drawer-sub"><label for="callWith" id="callWithLabel">Who's this call with?</label></h3>
+      <input id="callWith" class="text-input" type="text" autocomplete="off" spellcheck="false">
+      <p id="pastHint" class="past-hint" hidden></p>
+    </section>
+
+    <section class="ctx-block" aria-labelledby="thisTitle">
+      <h3 class="drawer-sub" id="thisTitle">What you know about them</h3>
+      <p class="muted" id="thisHelp"></p>
+      <div class="upload-row">
+        <label class="btn" for="thisFiles" id="thisAdd">Add files</label>
+        <input id="thisFiles" type="file" multiple accept=".pdf,.txt,.md,.csv,text/plain,application/pdf" hidden>
+      </div>
+      <ul id="thisList" class="doc-list"></ul>
+    </section>
+
+    <p id="noContext" class="past-hint" hidden>Add what you sell in Your context so Signal can answer the buyer's questions. <button id="openContext" class="link" type="button">Open Your context</button></p>
     <button id="prepareBtn" class="btn primary" type="button">Prepare for the call</button>
     <p id="prepareMsg" class="muted"></p>
     <details class="briefs"><summary id="otherBriefLabel">Brief</summary><pre id="otherBrief"></pre></details>
     <details class="briefs"><summary id="ourBriefLabel">Brief</summary><pre id="ourBrief"></pre></details>
     <details class="briefs"><summary>Questions to ask (<span id="checklistCount">0</span>)</summary><pre id="checklistText"></pre></details>
     <details class="briefs"><summary>Term map (<span id="termCount">0</span>)</summary><pre id="termList"></pre></details>
+  </aside>
+
+  <!-- Your context drawer: used on every call -->
+  <aside id="contextDrawer" class="drawer" hidden aria-label="Your context">
+    <div class="drawer-head">
+      <h2>Your context</h2>
+      <button id="closeContext" class="btn small" type="button">Close</button>
+    </div>
+    <p class="muted">Used on every call. Saved in this browser.</p>
+
+    <section class="ctx-block" aria-labelledby="oursTitle">
+      <h3 class="drawer-sub" id="oursTitle">Your product and company</h3>
+      <p class="muted" id="oursHelp"></p>
+      <div class="upload-row">
+        <label class="btn" for="oursFiles" id="oursAdd">Add files</label>
+        <input id="oursFiles" type="file" multiple accept=".pdf,.txt,.md,.csv,text/plain,application/pdf" hidden>
+      </div>
+      <ul id="oursList" class="doc-list"></ul>
+    </section>
+
+    <section class="ctx-block">
+      <h3 class="drawer-sub"><label for="aboutYou">About you</label></h3>
+      <textarea id="aboutYou" class="text-input" rows="4" maxlength="1000"></textarea>
+      <p class="muted">Signal uses this to shape suggested questions and briefs. It never uses it to answer the buyer.</p>
+    </section>
   </aside>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>

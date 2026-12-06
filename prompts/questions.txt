@@ -32,6 +32,9 @@ Brief on {{other_label}}:
 Brief on our side:
 {{our_brief}}
 
+About the user (their style and goals, in their words). Let it shape how questions are phrased and what they push toward. It is not a fact about the product:
+{{about}}
+
 Call notes so far:
 {{summary}}
 

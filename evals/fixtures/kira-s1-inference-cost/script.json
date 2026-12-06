@@ -1,0 +1,99 @@
+{
+  "title": "Sales call 1: inference cost (Kira's script)",
+  "voices": {
+    "rep": "Samantha",
+    "prospect": "Daniel"
+  },
+  "turns": [
+    {
+      "speaker": "rep",
+      "text": "Thanks for joining. To start, how are you serving models in production today?",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "We run vLLM on a Kubernetes cluster with A100s. Our p99 latency is fine, but GPU utilization sits around thirty percent.",
+      "moments": [
+        {
+          "type": "term",
+          "term": "vLLM",
+          "keywords": [
+            "vLLM"
+          ]
+        },
+        {
+          "type": "term",
+          "term": "p99 latency",
+          "keywords": [
+            "p99 latency"
+          ]
+        },
+        {
+          "type": "term",
+          "term": "GPU utilization",
+          "keywords": [
+            "GPU utilization"
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "rep",
+      "text": "What is driving the low utilization?",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "Mostly traffic spikes. We autoscale slowly, so we overprovision to protect time to first token. Finance is asking why our inference spend doubled.",
+      "moments": [
+        {
+          "type": "term",
+          "term": "time to first token",
+          "keywords": [
+            "time to first token"
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "rep",
+      "text": "Have you looked at quantization or batching changes?",
+      "moments": [
+        {
+          "type": "term",
+          "term": "quantization",
+          "keywords": [
+            "quantization"
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "prospect",
+      "text": "We tried INT8 on one model, but accuracy dropped on long context. What is your approach to KV cache management?",
+      "moments": [
+        {
+          "type": "term",
+          "term": "INT8",
+          "keywords": [
+            "INT8"
+          ]
+        },
+        {
+          "type": "term",
+          "term": "KV cache",
+          "keywords": [
+            "KV cache"
+          ]
+        },
+        {
+          "type": "doc_question",
+          "term": "What is your approach to KV cache management?",
+          "keywords": [
+            "kv cache"
+          ]
+        }
+      ]
+    }
+  ]
+}

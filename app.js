@@ -21,6 +21,8 @@
     minWordsForConcepts: 5,
     liveConceptWords: 18,                        // during a long answer, check for new terms every ~18 new words
     liveConceptGapMs: 4000,                      //   but no more often than every 4 s
+    jargonGapMs: 1500,                           // a new acronym or model name (VPC, SOC2, p99) asks for a card right away, at most every 1.5 s
+    jargonContextWords: 14,                      //   sending at least the last 14 words with it
     visibleFeed: 4,                              // answers and concepts shown in the live feed before older ones fold away
     topMaxAgeMs: 45000,                          // the top question can be replaced after this long even without a better score
     maxAiPerMinute: 14,                          // request budget to stay under Gemini free-tier limits
@@ -45,7 +47,9 @@
     qGapMs: 8000,
     qQuality: 'fast',
     debug: false,
-    meetingType: 'Sales discovery',
+    meetingType: 'Sales call',
+    purpose: null,        // what this call is for (Discovery, Qualification): picks the skills
+    about: '',            // "About you": the rep's style and goals, used on every call
     types: [],
     type: null,
     skillTexts: {},
@@ -58,7 +62,10 @@
     turns: new Map(),     // key -> turn
     finals: [],           // finalized turns in order
     speakers: {},         // src -> { order: [letters], role: { letter: 'you' } }
-    docs: [],
+    docs: [],             // { id, name, tag, text }: your-company docs (kept) and this-call docs (cleared at the end of a call)
+    callWith: '',         // "Who's this call with?": links this call to past calls with the same account
+    followUps: [],        // lines to close the loop on a past call with this account (from Prepare)
+    callCtx: null,        // who the running call is with and its docs, saved with the call
     briefs: { other: '', ours: '' },
     glossary: [],
     matchers: [],
@@ -80,6 +87,8 @@
     cQueue: [],
     cBusy: false,
     cLastAt: 0,
+    cSent: new Set(),     // jargon words already sent for a card this call
+    glossaryNames: new Set(),
     coverQueue: [],
     coverTimer: null,
     talk: { you: 0, other: 0 },
@@ -95,12 +104,12 @@
 
   const $ = (id) => document.getElementById(id);
   const els = {};
-  ('lock lockForm passcode lockMsg app liveDot liveTag liveClock meetingType talkBar talkLabel talkYou status startBtn testLabel testFile askBtn docsBtn docCount ' +
+  ('lock lockForm passcode lockMsg app liveDot liveTag liveClock meetingType talkBar talkLabel talkYou status startBtn testLabel testFile askBtn contextBtn contextCount docsBtn docCount ' +
    'contextMode qModel qGap debugToggle setupStatus logoutBtn stopBtn testAudio transcript transcriptEmpty sourceHint jumpLive questions qState ' +
    'youHint youHintClose nextMove altLabel feed feedState feedHistoryWrap feedHistoryCount feedHistory qHistoryWrap qHistory guideBlock guideDetails guideCount guideList nextDetails feedDetails recapDetails recapHint recapBody copyRecap ' +
-   'debugBar latGrid modelInfo copyLog exportBtn drawer closeDrawer setupIntro skillList ' +
+   'debugBar latGrid modelInfo copyLog exportBtn drawer closeDrawer setupIntro purposeList purposeLabel noContext openContext contextDrawer closeContext aboutYou ' +
    'callsBtn callsMenu callList pastBar pastTitle pastWhen pastClose ' +
-   'docHelp docTag docFiles docList prepareBtn prepareMsg otherBriefLabel otherBrief ourBriefLabel ourBrief checklistCount checklistText termCount termList')
+   'oursTitle oursHelp oursFiles oursList thisTitle thisHelp thisFiles thisList callWith callWithLabel pastHint prepareBtn prepareMsg otherBriefLabel otherBrief ourBriefLabel ourBrief checklistCount checklistText termCount termList')
     .split(' ').forEach((id) => { els[id] = $(id); });
 
   // ---------- Small helpers ----------
@@ -245,7 +254,7 @@
     S.passcode = '';
     store('passcode', '');
     els.app.hidden = true;
-    els.drawer.hidden = true;
+    closePanels();
     els.lock.hidden = false;
     els.lockMsg.textContent = msg || '';
   }
@@ -267,12 +276,6 @@
   function sideTag(side) { return ((S.type && S.type.docTags) || []).find((t) => t.side === side) || { label: side === 'ours' ? 'Our side' : 'Other side' }; }
   function noteCategories() { return (S.type && S.type.notes) || ['Key points', 'Next steps']; }
 
-  function skillMeta(text) {
-    const name = (text.match(/^name:\s*(.+)$/m) || [])[1] || 'Skill';
-    const goal = ((text.match(/^Goal:\s*(.+)$/m) || [])[1] || '').trim();
-    return { name: name.trim(), goal: goal ? goal[0].toUpperCase() + goal.slice(1) : '' };
-  }
-
   async function loadTypes() {
     try {
       const idx = await (await fetch('/skills/index.json', { cache: 'no-store' })).json();
@@ -280,7 +283,7 @@
     } catch {
       S.types = [];
     }
-    if (!S.types.length) S.types = [{ id: 'sales', label: 'Sales discovery', otherLabel: 'Prospect', docTags: [{ id: 'account', label: 'Account', side: 'other' }, { id: 'team', label: 'Team', side: 'ours' }], skills: [] }];
+    if (!S.types.length) S.types = [{ id: 'sales', label: 'Sales call', otherLabel: 'Prospect', docTags: [{ id: 'account', label: 'Account', side: 'other' }, { id: 'team', label: 'Team', side: 'ours' }], skills: [] }];
     els.meetingType.innerHTML = '';
     S.types.forEach((t) => {
       const o = document.createElement('option');
@@ -301,9 +304,9 @@
       if (S.skillTexts[sk.file] != null) return;
       try { S.skillTexts[sk.file] = await (await fetch('/skills/' + sk.file, { cache: 'no-store' })).text(); } catch { S.skillTexts[sk.file] = ''; }
     }));
-    const defaults = (S.type.skills || []).filter((sk) => sk.on).map((sk) => sk.file);
-    S.activeSkills = load('skills.' + S.type.id, defaults).filter((f) => (S.type.skills || []).some((sk) => sk.file === f));
-    updateSkillText();
+    const purposes = S.type.purposes || [];
+    const saved = load('purpose.' + S.type.id, '');
+    setPurpose((purposes.find((x) => x.id === saved) || purposes[0] || {}).id, false);
     loadDocs();
     renderSetup();
     renderDocs();
@@ -312,40 +315,49 @@
     els.sourceHint.textContent = 'Use headphones on live calls';
   }
 
+  // "What's this call for?" picks the skills (Discovery: technical discovery; Qualification: plus MEDDICC).
+  function setPurpose(id, byUser) {
+    const purposes = S.type.purposes || [];
+    S.purpose = purposes.find((x) => x.id === id) || null;
+    const files = (S.type.skills || []).map((sk) => sk.file);
+    S.activeSkills = S.purpose ? S.purpose.skills.filter((f) => files.includes(f)) : (S.type.skills || []).filter((sk) => sk.on).map((sk) => sk.file);
+    S.meetingType = S.type.label + (S.purpose ? ' (' + S.purpose.label.toLowerCase() + ')' : '');
+    updateSkillText();
+    if (!byUser) return;
+    store('purpose.' + S.type.id, id);
+    if (S.docs.length) { els.prepareMsg.textContent = "Changed what the call is for. Click Prepare for the call to update."; els.prepareMsg.dataset.state = ''; }
+  }
+
   function updateSkillText() {
     S.skill = S.activeSkills.map((f) => S.skillTexts[f] || '').filter(Boolean).join('\n\n');
   }
 
   function renderSetup() {
     els.setupIntro.textContent = S.type.intro || '';
-    els.skillList.innerHTML = '';
-    (S.type.skills || []).forEach((sk, i) => {
-      const meta = skillMeta(S.skillTexts[sk.file] || '');
+    els.purposeLabel.textContent = S.type.purposeLabel || "What's this call for?";
+    els.purposeList.innerHTML = '';
+    (S.type.purposes || []).forEach((pu) => {
       const row = document.createElement('label');
       row.className = 'skill';
-      row.htmlFor = 'skill-' + i;
-      row.innerHTML = '<input type="checkbox"><span><span class="skill-name"></span><span class="skill-goal"></span></span>';
+      row.innerHTML = '<input type="radio" name="purpose"><span><span class="skill-name"></span><span class="skill-goal"></span></span>';
       const box = row.querySelector('input');
-      box.id = 'skill-' + i;
-      box.checked = S.activeSkills.includes(sk.file);
-      row.querySelector('.skill-name').textContent = meta.name;
-      row.querySelector('.skill-goal').textContent = meta.goal;
-      box.onchange = () => {
-        S.activeSkills = (S.type.skills || []).map((x) => x.file).filter((f) => (f === sk.file ? box.checked : S.activeSkills.includes(f)));
-        store('skills.' + S.type.id, S.activeSkills);
-        updateSkillText();
-        if (S.docs.length) { els.prepareMsg.textContent = 'Skills changed. Click Prepare for the call to refresh the term map.'; els.prepareMsg.dataset.state = ''; }
-      };
-      els.skillList.appendChild(row);
+      box.value = pu.id;
+      box.checked = S.purpose === pu;
+      row.querySelector('.skill-name').textContent = pu.label;
+      row.querySelector('.skill-goal').textContent = pu.hint || '';
+      box.onchange = () => { if (box.checked) setPurpose(pu.id, true); };
+      els.purposeList.appendChild(row);
     });
-    els.docHelp.textContent = (S.type.docTags || []).map((t) => `${t.label}: ${t.hint || ''}`).join('. ') + '. Then click Prepare so Signal builds briefs, a term map and your questions to ask before the call.';
-    els.docTag.innerHTML = '';
-    (S.type.docTags || []).forEach((t) => {
-      const o = document.createElement('option');
-      o.value = t.id;
-      o.textContent = t.label;
-      els.docTag.appendChild(o);
-    });
+    els.purposeList.closest('section').hidden = !(S.type.purposes || []).length;
+    els.aboutYou.placeholder = S.type.aboutPlaceholder || '';
+    const ours = sideTag('ours');
+    const other = sideTag('other');
+    els.oursTitle.textContent = ours.section || ours.label;
+    els.oursHelp.textContent = ours.sectionHint || ours.hint || '';
+    els.thisTitle.textContent = other.section || other.label;
+    els.thisHelp.textContent = other.sectionHint || other.hint || '';
+    els.callWithLabel.textContent = S.type.withLabel || "Who's this call with?";
+    els.callWith.placeholder = S.type.withPlaceholder || '';
     els.otherBriefLabel.textContent = sideTag('other').label + ' brief';
     els.ourBriefLabel.textContent = sideTag('ours').label + ' brief';
   }
@@ -426,8 +438,8 @@
     els.guideList.innerHTML = '';
     list.forEach((item) => {
       const li = document.createElement('li');
-      li.className = item.asked ? 'asked' : '';
-      li.innerHTML = '<span class="mark" aria-hidden="true"></span><span class="gq"></span>';
+      li.className = (item.asked ? 'asked' : '') + (item.past ? ' past' : '');
+      li.innerHTML = '<span class="mark" aria-hidden="true"></span><span class="gq"></span>' + (item.past ? '<span class="tag">Last call</span>' : '');
       li.querySelector('.mark').textContent = item.asked ? '✓' : '';
       li.querySelector('.gq').textContent = item.q;
       li.title = item.asked ? 'Asked' : 'Not asked yet';
@@ -437,6 +449,13 @@
     els.checklistText.textContent = list.map((x) => '- ' + x.q).join('\n') || 'None found. Upload an interview guide or discovery checklist and click Prepare.';
   }
   const pendingGuide = () => S.checklist.filter((x) => !x.asked);
+  // Questions to ask: lines that close the loop on a past call with this account come first.
+  function setChecklist(base, followUps, asked) {
+    const done = (q) => Boolean(asked && asked.has(norm(q)));
+    S.checklist = (followUps || []).map((q, i) => ({ id: 'p' + (i + 1), q, asked: done(q), past: true }))
+      .concat((base || []).map((q, i) => ({ id: 'g' + (i + 1), q, asked: done(q) })));
+  }
+  const baseChecklist = () => S.checklist.filter((x) => !x.past).map((x) => x.q);
 
   // Detects when You asked a guide question or a suggested question (batched every few seconds).
   function queueCoverage(t) {
@@ -604,6 +623,7 @@
         ? ['Mic is You', tabStream ? 'tab is ' + otherLabel() : ''].filter(Boolean).join(', ')
         : 'Click a speaker name to mark them as You';
       setRunningUi(true);
+      seedFollowUp();
     } catch (e) {
       stopAll();
       warn(e.message || 'Could not start.');
@@ -631,6 +651,7 @@
       connectSource('file', S.fileNode, token, true, {});
       audio.onended = () => setTimeout(() => stopAll('Test file finished.'), 2500);
       setRunningUi(true);
+      seedFollowUp();
       els.sourceHint.textContent = 'Click a speaker name to mark them as You';
       info('Test mode: playing ' + file.name);
       await audio.play();
@@ -669,9 +690,23 @@
       S.endedAt = Date.now();
       showEnded();
       info(msg || 'Stopped.');
+      if (!S.callCtx) S.callCtx = currentCtx();
       saveCall();
       finishCall();
+      clearThisCall();
     }
+  }
+
+  // Who this call is with and its documents, as they are now: saved with the call even after they're cleared.
+  function currentCtx() { return { with: S.callWith.trim(), purpose: S.purpose ? S.purpose.label : '', docs: callDocs().map((d) => ({ name: d.name, tag: d.tag, text: d.text.slice(0, 10000) })) }; }
+
+  // First Next move of a call with an account you've met before: close the loop on what was left open.
+  function seedFollowUp() {
+    const fu = S.checklist.find((x) => x.past && !x.asked);
+    if (!fu || S.q.current.length) return;
+    const now = Date.now();
+    S.q.current = [{ id: fu.id, q: fu.q, why: '', guide: true, past: true, bornAt: now, shownAt: now }];
+    renderQuestions(S.q.current, false);
   }
 
   // After the call, the recap is the job: fold Next move and the live feed away and bring the recap up.
@@ -743,9 +778,11 @@
     S.answers = { list: [], busy: false, pending: null, asked: [] };
     renderFeed();
     S.cQueue = [];
+    S.cSent = new Set();
     S.coverQueue = [];
-    S.checklist.forEach((x) => { x.asked = false; });
+    setChecklist(baseChecklist(), S.followUps);
     renderGuide();
+    S.callCtx = currentCtx();
     els.transcript.innerHTML = '';
     renderFeed();
     renderQuestions([], false);
@@ -961,10 +998,17 @@
     const t0 = now();
     glossaryCards(t.partial, t0, t.key + '#p');
     const n = words(t.partial);
-    if (n - (t.aiWords || 0) >= CONFIG.liveConceptWords && Date.now() - S.cLastAt >= CONFIG.liveConceptGapMs) {
-      const seg = lastWords(t.partial, n - (t.aiWords || 0));
+    const unsent = n - (t.aiWords || 0);
+    const fresh = unsent > 0 ? newJargon(lastWords(t.partial, unsent)) : [];
+    if (fresh.length && Date.now() - S.cLastAt >= CONFIG.jargonGapMs) {
+      // An acronym or model name: ask right away with the words around it. The words stay unsent, so the
+      // regular check below (or the end of the turn) still sends them in full for anything this one missed.
+      fresh.forEach((w) => S.cSent.add(norm(w)));
+      S.cQueue.push({ text: lastWords(t.partial, Math.max(unsent, CONFIG.jargonContextWords)), t0 });
+      pumpConcepts();
+    } else if (unsent >= CONFIG.liveConceptWords && Date.now() - S.cLastAt >= CONFIG.liveConceptGapMs) {
       t.aiWords = n;
-      S.cQueue.push({ text: seg, t0 });
+      S.cQueue.push({ text: lastWords(t.partial, unsent), t0 });
       pumpConcepts();
     }
     const counts = !isYou(t.src, t.speaker) || !otherSideActive();
@@ -974,10 +1018,22 @@
     }
   }
 
+  // Acronyms and model names not yet carded, sent or covered by the docs glossary
+  function newJargon(text) {
+    const docsCover = S.contextMode === 'hybrid' ? S.glossaryNames : new Set(); // glossary words already get an instant card
+    return L.jargonCandidates(text).filter((w) => {
+      const k = norm(w);
+      const one = k.replace(/s$/, '');
+      return ![k, one].some((x) => S.shown.has(x) || S.cSent.has(x) || docsCover.has(x));
+    });
+  }
+
   // ---------- Concept cards ----------
   function buildMatchers() {
+    S.glossaryNames = new Set();
     S.matchers = S.glossary.map((g) => {
       const names = [g.term].concat(g.aliases || []).map((s) => String(s).trim()).filter((s) => s.length > 1);
+      names.forEach((x) => S.glossaryNames.add(norm(x)));
       const acronymsOnly = names.every((n) => /^[A-Z0-9-]{2,6}$/.test(n));
       const re = new RegExp('(^|[^A-Za-z0-9])(' + names.map(escapeRe).join('|') + ')(?=$|[^A-Za-z0-9])', acronymsOnly ? '' : 'i');
       return { g, re };
@@ -1137,12 +1193,12 @@
   // and ask the AI for a short answer the user can say. A question for the user that the documents
   // don't cover gets a "Not in docs" card with a line to hold the point; anything else gets no card.
   function docChunks() {
-    if (!S.chunks) S.chunks = L.chunkDocs(S.docs, CONFIG.answerChunkChars);
+    if (!S.chunks) S.chunks = L.chunkDocs(companyDocs(), CONFIG.answerChunkChars); // answers come only from your company's docs
     return S.chunks;
   }
 
   function answersFor(t, t0) {
-    if (!S.docs.length || !S.running) return;
+    if (!companyDocs().length || !S.running) return;
     (t.blocks || []).forEach((b, i) => {
       if (isYou(t.src, b.speaker)) return;
       const question = L.findQuestion(b.text);
@@ -1265,6 +1321,7 @@
         otherLabel: otherLabel(),
         otherBrief: S.briefs.other,
         ourBrief: S.briefs.ours,
+        about: S.about,
         guide: pendingGuide().map((x) => x.q),
         summary: S.contextMode === 'full' ? '' : notesText(),
         recent: S.contextMode === 'full' ? fullTranscript() : recentWindow(),
@@ -1380,7 +1437,7 @@
     const el = document.createElement('div');
     el.className = 'q' + (item.guide ? ' from-guide' : '') + (item.pinned ? ' pinned' : '') + (lead ? ' lead' : '');
     if (withActions) markNew(el, item.bornAt || item.shownAt);
-    const why = (item.pinned ? 'Pinned. ' : '') + ((item.guide ? 'From your questions to ask' + (item.why ? ': ' + item.why : '') : item.why) || '');
+    const why = (item.pinned ? 'Pinned. ' : '') + ((item.past ? 'Open from your last call with ' + (S.callCtx && S.callCtx.with || 'them') : item.guide ? 'From your questions to ask' + (item.why ? ': ' + item.why : '') : item.why) || '');
     if (lead) {
       // Same shape as an answer: [Ask] why now (small), then the question to say (bold).
       el.innerHTML = '<div class="item-head"><span class="pill">Ask</span><span class="ctx"></span></div><button type="button" class="qtext"></button>';
@@ -1583,6 +1640,7 @@
       const d = await ai({
         mode: 'recap',
         meetingType: S.meetingType,
+        callWith: (S.callCtx && S.callCtx.with) || '',
         otherLabel: otherLabel(),
         categories: noteCategories(),
         notes: S.recapDoc.sections,
@@ -1669,6 +1727,7 @@
       exportedAt: new Date().toISOString(),
       meta: {
         callType: S.type && S.type.id,
+        purpose: S.purpose ? S.purpose.id : null,
         skills: S.activeSkills,
         contextMode: S.contextMode,
         questionModel: S.qQuality,
@@ -1720,11 +1779,21 @@
   }
 
   // ---------- Documents (kept per call type, in this browser) ----------
+  // Two kinds: your company's (product, FAQs, pricing: kept for every call, and the only source for answers)
+  // and this call's (the account: cleared when the call ends, saved with it in Past calls).
   function docsKey() { return 'docs.' + (S.type ? S.type.id : 'sales'); }
+  function thisCallKey() { return 'thiscall.' + (S.type ? S.type.id : 'sales'); }
+  const isOurs = (d) => tagInfo(d.tag).side === 'ours';
+  const companyDocs = () => S.docs.filter(isOurs);
+  const callDocs = () => S.docs.filter((d) => !isOurs(d));
+  const tagFor = (side) => sideTag(side).id || (side === 'ours' ? 'team' : 'account');
+  const clipDocs = (list) => list.map((d) => Object.assign({}, d, { text: d.text.slice(0, 20000) }));
 
   function saveDocs() {
-    const payload = { docs: S.docs, briefs: S.briefs, glossary: S.glossary, checklist: S.checklist.map((x) => x.q) };
-    if (!store(docsKey(), payload)) store(docsKey(), Object.assign({}, payload, { docs: S.docs.map((d) => Object.assign({}, d, { text: d.text.slice(0, 20000) })) }));
+    const payload = { docs: companyDocs(), briefs: S.briefs, glossary: S.glossary, checklist: baseChecklist() };
+    if (!store(docsKey(), payload)) store(docsKey(), Object.assign({}, payload, { docs: clipDocs(payload.docs) }));
+    const call = { with: S.callWith, docs: callDocs(), followUps: S.followUps };
+    if (!store(thisCallKey(), call)) store(thisCallKey(), Object.assign({}, call, { docs: clipDocs(call.docs) }));
   }
 
   function loadDocs() {
@@ -1734,36 +1803,92 @@
       if (old) d = Object.assign({}, old, { briefs: { other: (old.briefs || {}).account || '', ours: (old.briefs || {}).team || '' } });
     }
     d = d || {};
-    S.docs = d.docs || [];
+    const call = load(thisCallKey(), {}) || {};
+    // Older versions kept every document together: account docs found there become this call's.
+    const all = (d.docs || []).concat(call.docs || []);
+    S.docs = all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i);
+    S.callWith = call.with || '';
+    S.followUps = call.followUps || [];
+    els.callWith.value = S.callWith;
     S.briefs = d.briefs || { other: '', ours: '' };
     S.glossary = d.glossary || [];
-    S.checklist = (d.checklist || []).map((q, i) => ({ id: 'g' + (i + 1), q, asked: false }));
+    setChecklist(d.checklist || [], S.followUps);
     S.chunks = null;
     S.shown = new Set(S.known.map(norm));
     buildMatchers();
   }
 
+  // The call is over: its documents and "who it's with" were saved with it, so clear them for the next call.
+  function clearThisCall() {
+    const had = callDocs().length || S.callWith || S.followUps.length;
+    S.docs = companyDocs();
+    S.callWith = '';
+    S.followUps = [];
+    S.briefs = Object.assign({}, S.briefs, { other: '' });
+    S.chunks = null;
+    els.callWith.value = '';
+    saveDocs(); // the checklist on screen keeps this call's marks; the saved one drops its last-call lines
+    renderDocs();
+    if (had) {
+      els.prepareMsg.textContent = "This call's documents are saved with it in Past calls and cleared for the next call.";
+      els.prepareMsg.dataset.state = '';
+    }
+  }
+
+  // Past calls with the same account, newest first: matched on the "Who's this call with?" name.
+  const withKey = (x) => String(x || '').toLowerCase().replace(/\b(inc|corp|corporation|llc|ltd|co)\b\.?/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  function pastWith(name) {
+    const k = withKey(name);
+    if (k.length < 2) return [];
+    return callIndex().filter((c) => c.id !== S.callId && withKey(c.with) === k).slice(0, 3);
+  }
+  // Their recaps as plain text, for Prepare.
+  function pastNotes(list) {
+    return list.map((c) => {
+      const rec = load(callKey(c.id), null);
+      if (!rec) return '';
+      const r = rec.recapDoc || {};
+      const out = ['Call on ' + callWhen(rec) + (r.title ? ': ' + r.title : '')];
+      if (r.summary) out.push('Summary: ' + r.summary);
+      Object.keys(r.sections || {}).forEach((k) => { if ((r.sections[k] || []).length) out.push(k + ': ' + r.sections[k].join('; ')); });
+      if ((r.open || []).length) out.push('Open questions: ' + r.open.join('; '));
+      return out.join('\n');
+    }).filter(Boolean).join('\n\n');
+  }
+
+  function renderPastHint() {
+    const past = pastWith(S.callWith);
+    els.pastHint.hidden = !past.length;
+    if (!past.length) return;
+    const n = past.length;
+    els.pastHint.textContent = `${n} past call${n === 1 ? '' : 's'} with ${S.callWith.trim()}. Prepare reads ${n === 1 ? 'its' : 'their'} recap so you pick up where you left off.`;
+  }
+
+  function docRow(d) {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="name"></span><button class="btn small" type="button">Remove</button>';
+    li.querySelector('.name').textContent = d.name;
+    li.querySelector('button').onclick = () => {
+      S.docs = S.docs.filter((x) => x.id !== d.id);
+      S.chunks = null;
+      saveDocs();
+      renderDocs();
+      els.prepareMsg.textContent = 'Documents changed. Click Prepare for the call to update.';
+      els.prepareMsg.dataset.state = '';
+    };
+    return li;
+  }
+
   function renderDocs() {
-    els.docCount.textContent = S.docs.length;
-    els.docList.innerHTML = '';
-    S.docs.forEach((d) => {
-      const tagI = tagInfo(d.tag);
-      const li = document.createElement('li');
-      li.innerHTML = '<span class="name"></span><span class="tag"></span><button class="btn small" type="button">Remove</button>';
-      li.querySelector('.name').textContent = d.name;
-      const tag = li.querySelector('.tag');
-      tag.textContent = tagI.label;
-      if (tagI.side === 'ours') tag.classList.add('team');
-      li.querySelector('button').onclick = () => {
-        S.docs = S.docs.filter((x) => x.id !== d.id);
-        S.chunks = null;
-        saveDocs();
-        renderDocs();
-        els.prepareMsg.textContent = 'Documents changed. Click Prepare for the call to update.';
-      };
-      els.docList.appendChild(li);
+    els.docCount.textContent = callDocs().length;
+    els.contextCount.textContent = companyDocs().length;
+    els.noContext.hidden = companyDocs().length > 0;
+    [[els.oursList, companyDocs()], [els.thisList, callDocs()]].forEach(([ul, list]) => {
+      ul.innerHTML = '';
+      list.forEach((d) => ul.appendChild(docRow(d)));
+      if (!list.length) ul.innerHTML = '<li class="empty-small">No files yet.</li>';
     });
-    if (!S.docs.length) els.docList.innerHTML = '<li class="empty-small">No documents yet. Add files above.</li>';
+    renderPastHint();
     els.otherBrief.textContent = S.briefs.other || 'Not prepared yet.';
     els.ourBrief.textContent = S.briefs.ours || 'Not prepared yet.';
     els.termCount.textContent = S.glossary.length;
@@ -1783,8 +1908,8 @@
     return pages.join('\n\n');
   }
 
-  async function addFiles(files) {
-    const tag = els.docTag.value;
+  async function addFiles(files, side) {
+    const tag = tagFor(side);
     for (const file of files) {
       els.prepareMsg.textContent = 'Reading ' + file.name + '…';
       try {
@@ -1808,7 +1933,8 @@
   // background and, if it finishes in time, adds the terms the fast one missed (so more cards show instantly).
   // prepareMsg's data-state: busy, upgrading, done or failed (the eval runner waits for done).
   async function prepare() {
-    if (!S.docs.length) { els.prepareMsg.textContent = 'Add at least one document first.'; return; }
+    const pastCalls = pastNotes(pastWith(S.callWith));
+    if (!S.docs.length && !pastCalls) { els.prepareMsg.textContent = 'Add at least one document first.'; return; }
     const seq = (S.prepSeq = (S.prepSeq || 0) + 1);
     const docsSig = docsSignature();
     const current = () => seq === S.prepSeq && docsSig === docsSignature();
@@ -1819,6 +1945,9 @@
       skill: S.skill,
       model: MODEL_OVERRIDE,
       docs: S.docs.map((x) => ({ name: x.name, tag: x.tag, text: x.text })),
+      callWith: S.callWith.trim(),
+      pastCalls,
+      about: S.about,
     };
     const ready = (secs) => {
       const n = S.checklist.length;
@@ -1862,8 +1991,9 @@
     } else S.glossary = glossary;
     if (!upgrade || !S.running) {
       S.briefs = { other: d.otherBrief, ours: d.ourBrief };
+      if (!upgrade || (d.followUps || []).length) S.followUps = d.followUps || [];
       const asked = new Set(S.checklist.filter((x) => x.asked).map((x) => norm(x.q)));
-      S.checklist = (d.checklist || []).map((q, i) => ({ id: 'g' + (i + 1), q, asked: asked.has(norm(q)) }));
+      setChecklist(d.checklist || [], S.followUps, asked);
     }
     buildMatchers();
     saveDocs();
@@ -1871,7 +2001,7 @@
     renderGuide();
   }
   // What Prepare was built from: if the documents, their tags or the skills change while a pass is running, its result is dropped.
-  const docsSignature = () => S.docs.map((x) => x.name + ':' + x.tag + ':' + x.text.length).join('|') + '#' + (S.type ? S.type.id : '') + '#' + S.skill.length + ':' + S.skill.slice(0, 200);
+  const docsSignature = () => S.docs.map((x) => x.name + ':' + x.tag + ':' + x.text.length).join('|') + '#' + withKey(S.callWith) + '#' + (S.type ? S.type.id : '') + '#' + S.skill.length + ':' + S.skill.slice(0, 200);
 
 
   // ---------- Past calls ----------
@@ -1888,6 +2018,7 @@
     return {
       v: 1, id: S.callId, startedAt, endedAt: S.endedAt || 0, lastAt,
       typeId: S.type ? S.type.id : '', meetingType: S.meetingType, file: S.mode === 'test' ? S.testFile || '' : '',
+      with: (S.callCtx && S.callCtx.with) || '', purpose: (S.callCtx && S.callCtx.purpose) || '', callDocs: (S.callCtx && S.callCtx.docs) || [],
       speakers: plain(S.speakers), turns: plain(turns), signals: plain(S.signals), talk: plain(S.talk),
       recapDoc: plain(S.recapDoc), recapEdited: Array.from(S.recapEdited),
       cards: plain(S.cards), answers: plain(S.answers.list), asked: plain(S.answers.asked),
@@ -1900,7 +2031,7 @@
     if (EVAL || !S.finals.length) return;
     if (!S.callId) S.callId = 'c' + Date.now().toString(36);
     const rec = snapshot();
-    const meta = { id: rec.id, title: rec.recapDoc.title || '', startedAt: rec.startedAt, endedAt: rec.endedAt, lastAt: rec.lastAt, meetingType: rec.meetingType, file: rec.file };
+    const meta = { id: rec.id, title: rec.recapDoc.title || '', with: rec.with, purpose: rec.purpose, startedAt: rec.startedAt, endedAt: rec.endedAt, lastAt: rec.lastAt, meetingType: rec.meetingType, file: rec.file };
     const idx = [meta].concat(callIndex().filter((c) => c.id !== rec.id)).sort((a, b) => b.startedAt - a.startedAt);
     while (idx.length > CONFIG.keepCalls) dropStored(idx.pop().id);
     // Browser storage full: drop the oldest call and try again
@@ -1928,7 +2059,7 @@
     const mins = Math.max(1, Math.round(((c.endedAt || c.lastAt || c.startedAt) - c.startedAt) / 60000));
     return `${day}, ${time} · ${mins} min`;
   }
-  const callTitle = (c) => c.title || c.meetingType + ' call';
+  const callTitle = (c) => c.title || (/\b(call|interview)\b/i.test(c.meetingType) ? c.meetingType : c.meetingType + ' call');
 
   function renderCalls() {
     const list = callIndex();
@@ -1942,7 +2073,7 @@
       li.className = 'call' + (c.id === S.callId ? ' current' : '');
       li.innerHTML = '<button type="button" class="call-open"><span class="call-title"></span><span class="call-meta"></span></button><button type="button" class="link call-del">Delete</button>';
       li.querySelector('.call-title').textContent = callTitle(c);
-      li.querySelector('.call-meta').textContent = callWhen(c) + (c.file ? ' · Audio file' : '') + (c.id === S.callId ? ' · On screen' : '') + (!c.endedAt ? ' · Ended early' : '');
+      li.querySelector('.call-meta').textContent = callWhen(c) + (c.purpose ? ' · ' + c.purpose : '') + (c.file ? ' · Audio file' : '') + (c.id === S.callId ? ' · On screen' : '') + (!c.endedAt ? ' · Ended early' : '');
       li.querySelector('.call-open').onclick = () => openCall(c.id);
       const del = li.querySelector('.call-del');
       del.onclick = () => {
@@ -1963,6 +2094,7 @@
     if (rec.typeId && S.type && rec.typeId !== S.type.id && S.types.some((t) => t.id === rec.typeId)) await applyType(rec.typeId);
     resetSession();
     S.callId = rec.id;
+    S.callCtx = { with: rec.with || '', purpose: rec.purpose || '', docs: rec.callDocs || [] };
     S.callStart = rec.startedAt;
     S.endedAt = rec.endedAt || rec.lastAt || rec.startedAt;
     S.mode = rec.file ? 'test' : 'live';
@@ -2023,8 +2155,24 @@
     if (!S.finals.length && !liveTail().length) { info('Nothing to work from yet. Start a call or test first.'); return; }
     runQuestions(now(), true);
   };
-  els.docsBtn.onclick = () => { closeMenus(); els.drawer.hidden = false; renderDocs(); };
-  els.closeDrawer.onclick = () => { els.drawer.hidden = true; };
+  // Two side panels, one open at a time: Your context (every call) and Call setup (this call).
+  // Panels open below the top bar, so its buttons stay where they are and usable (switch panels in one click).
+  const placePanels = () => document.documentElement.style.setProperty('--panel-top', document.querySelector('.topbar').getBoundingClientRect().bottom + 'px');
+  addEventListener('resize', placePanels);
+  function openPanel(panel) {
+    closeMenus();
+    placePanels();
+    els.contextDrawer.hidden = panel !== els.contextDrawer;
+    els.drawer.hidden = panel !== els.drawer;
+    renderDocs();
+  }
+  function closePanels() { els.drawer.hidden = true; els.contextDrawer.hidden = true; }
+  els.contextBtn.onclick = () => openPanel(els.contextDrawer);
+  els.docsBtn.onclick = () => openPanel(els.drawer);
+  els.openContext.onclick = () => openPanel(els.contextDrawer);
+  els.closeDrawer.onclick = closePanels;
+  els.closeContext.onclick = closePanels;
+  els.aboutYou.addEventListener('input', () => { S.about = els.aboutYou.value; store('about', S.about); });
   // Header menus (Past calls, Settings) drop down under their button. One open at a time;
   // a click elsewhere or Escape closes them. Past calls waits until the call ends.
   const menus = () => Array.from(document.querySelectorAll('.topbar details.menu'));
@@ -2033,13 +2181,22 @@
   menus().forEach((m) => m.addEventListener('toggle', () => {
     if (!m.open) return;
     closeMenus(m);
-    els.drawer.hidden = true;
+    closePanels();
     if (m === els.callsMenu) renderCalls();
   }));
   document.addEventListener('click', (e) => { const path = e.composedPath(); menus().forEach((m) => { if (m.open && !path.includes(m)) m.open = false; }); });
   els.pastClose.onclick = closeCall;
   addEventListener('pagehide', () => { if (S.saveTimer || S.running) saveCall(); });
-  els.docFiles.onchange = () => { const f = Array.from(els.docFiles.files); els.docFiles.value = ''; if (f.length) addFiles(f); };
+  [['oursFiles', 'ours'], ['thisFiles', 'other']].forEach(([id, side]) => {
+    els[id].onchange = () => { const f = Array.from(els[id].files); els[id].value = ''; if (f.length) addFiles(f, side); };
+  });
+  els.callWith.addEventListener('input', () => { S.callWith = els.callWith.value; renderPastHint(); });
+  els.callWith.addEventListener('change', () => {
+    S.callWith = els.callWith.value.trim();
+    els.callWith.value = S.callWith;
+    saveDocs();
+    if (els.prepareMsg.dataset.state === 'done') { els.prepareMsg.textContent = 'Changed who the call is with. Click Prepare for the call to update.'; els.prepareMsg.dataset.state = ''; }
+  });
   els.prepareBtn.onclick = prepare;
   els.meetingType.onchange = () => { if (!S.running) applyType(els.meetingType.value); };
   els.copyLog.onclick = copyLog;
@@ -2051,9 +2208,11 @@
   els.contextMode.onchange = () => { S.contextMode = els.contextMode.value; store('contextMode', S.contextMode); renderLatency(); };
   els.qGap.onchange = () => { const v = Math.max(2, Math.min(60, Number(els.qGap.value) || 8)); els.qGap.value = v; S.qGapMs = v * 1000; store('qGap', v); };
   els.qModel.onchange = () => { S.qQuality = els.qModel.value; store('qModel', S.qQuality); };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { els.drawer.hidden = true; closeMenus(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePanels(); closeMenus(); } });
 
   // Start-up
+  S.about = load('about', '');
+  els.aboutYou.value = S.about;
   S.contextMode = load('contextMode', 'hybrid');
   els.contextMode.value = S.contextMode;
   S.qQuality = load('qModel', 'fast');
@@ -2068,5 +2227,5 @@
   if (saved) unlock(saved).catch(() => lockApp(''));
 
   // Hooks for the eval runner and quick checks in the browser console.
-  window.__signal = { S, CONFIG, renderNext, renderFeed, onTurn, exportSession, applyType, renderGuide, runQuestions, trace, saveCall, openCall, setRunningUi };
+  window.__signal = { S, CONFIG, renderNext, renderFeed, onTurn, exportSession, applyType, renderGuide, runQuestions, trace, saveCall, openCall, setRunningUi, resetSession, seedFollowUp };
 })();

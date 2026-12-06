@@ -1,0 +1,952 @@
+{
+  "before": "build e5d224e (Nov 27, before Phase 3 refinement), scored by Kira on Dec 5 with her two scripted sales calls (Run A), plus Claude's timing of the old Prepare step",
+  "after": "branch claire-features (Phase 3 refinement, final build of Dec 6: Your context and Call setup, stream fix, faster cards for jargon). Kira's hand-scored Run B is still to do",
+  "groups": [
+    {
+      "name": "Headline",
+      "kpis": [
+        {
+          "id": "overall",
+          "name": "Overall eval score (out of 100)",
+          "unit": "",
+          "better": "higher",
+          "note": "Kira's PRD v1.1 scorecard; robustness not yet tested. Kira's run scored 83; 84 leaves out the two spec checks that no longer apply (see Not comparable)",
+          "before": [
+            {
+              "v": 84,
+              "src": "Kira Run A, both scripts, recomputed with her scoring rules without the 2 not-comparable spec checks (83 as first scored)",
+              "date": "2026-12-05"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "useful",
+          "name": "Cards and questions rated useful",
+          "unit": "%",
+          "better": "higher",
+          "note": "PRD goal: at least 50%",
+          "before": [
+            {
+              "v": 56,
+              "src": "Kira Run A, 18 of 32",
+              "date": "2026-12-05"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "prepare_vercel",
+          "name": "Prepare works on the live Vercel link",
+          "unit": "%",
+          "better": "higher",
+          "before": [
+            {
+              "v": 0,
+              "src": "Kira Run A: Error 504 on the default model",
+              "date": "2026-12-05"
+            }
+          ],
+          "after": [
+            {
+              "v": 100,
+              "src": "Claire, Vercel preview, after commit eb40233",
+              "date": "2026-12-05"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Speed",
+      "kpis": [
+        {
+          "id": "prepare_s",
+          "name": "Prepare (briefs, term map, questions to ask)",
+          "unit": "s",
+          "better": "lower",
+          "note": "Vercel stops requests at 60 s",
+          "before": [
+            {
+              "v": null,
+              "src": "Kira Run A, Vercel: Error 504",
+              "date": "2026-12-05"
+            },
+            {
+              "v": 84.6,
+              "src": "Claude, local, smart model only (old approach), 2 sample docs",
+              "date": "2026-12-05"
+            }
+          ],
+          "after": [
+            {
+              "v": 5.3,
+              "src": "Claire, Vercel preview",
+              "date": "2026-12-05"
+            },
+            {
+              "v": 4.8,
+              "src": "Claude, local app",
+              "date": "2026-12-05"
+            },
+            {
+              "v": 4.9,
+              "src": "Claude, local API",
+              "date": "2026-12-05"
+            },
+            {
+              "v": 5.5,
+              "src": "Claude, local API",
+              "date": "2026-12-05"
+            }
+          ]
+        },
+        {
+          "id": "transcript_s",
+          "name": "Live transcript lag (end of speech to final text)",
+          "unit": "s",
+          "better": "lower",
+          "note": "Spec: under 2 s",
+          "before": [
+            {
+              "v": 0.27,
+              "src": "Kira Run A"
+            },
+            {
+              "v": 0.19,
+              "src": "Kira Run A"
+            },
+            {
+              "v": 0.44,
+              "src": "Kira Run A"
+            },
+            {
+              "v": 0.18,
+              "src": "Kira Run A"
+            },
+            {
+              "v": 0.25,
+              "src": "Kira Run A"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "card_s",
+          "name": "Concept card time (term spoken to card)",
+          "unit": "s",
+          "better": "lower",
+          "note": "Spec: under 5 s. Before values are Kira's estimates, not timed",
+          "before": [
+            {
+              "v": 9,
+              "src": "Kira Run A, estimate (vLLM)"
+            },
+            {
+              "v": 6,
+              "src": "Kira Run A, estimate (INT8)"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "questions_s",
+          "name": "Follow-up questions time",
+          "unit": "s",
+          "better": "lower",
+          "note": "Spec: up to 30 s",
+          "before": [
+            {
+              "v": 3.0,
+              "src": "Kira Run A"
+            },
+            {
+              "v": 2.0,
+              "src": "Kira Run A"
+            },
+            {
+              "v": 2.1,
+              "src": "Kira Run A"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "answer_s",
+          "name": "Reply to a buyer question from your docs (answer or Not in docs)",
+          "unit": "s",
+          "better": "lower",
+          "note": "AI step only, real AI, sample docs. On Kira's scripts, from the start of the question to the card: 4.3 to 4.6 s (includes waiting for the buyer to finish talking)",
+          "before": "none",
+          "after": [
+            {
+              "v": 1.13,
+              "src": "Claude, AMD MI300"
+            },
+            {
+              "v": 0.61,
+              "src": "Claude, SOC 2"
+            },
+            {
+              "v": 0.7,
+              "src": "Claude, vLLM"
+            },
+            {
+              "v": 0.45,
+              "src": "Claude, small talk"
+            },
+            {
+              "v": 0.52,
+              "src": "Claude, their success"
+            },
+            {
+              "v": 0.59,
+              "src": "Claude, EU region"
+            },
+            {
+              "v": 0.55,
+              "src": "Claude, check-in"
+            },
+            {
+              "v": 0.71,
+              "src": "Buyer-question test, median of 22 (95th percentile 0.86 s)",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "recap_s",
+          "name": "Recap after Stop",
+          "unit": "s",
+          "better": "lower",
+          "note": "Smart model, full transcript",
+          "before": [],
+          "after": [
+            {
+              "v": 28.5,
+              "src": "Claude, sales-06 script"
+            },
+            {
+              "v": 20.0,
+              "src": "Claude, sales-01 script"
+            },
+            {
+              "v": 37.6,
+              "src": "Claude, sales-04 script"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Transcript accuracy",
+      "kpis": [
+        {
+          "id": "wer",
+          "name": "Words transcribed wrong",
+          "unit": "%",
+          "better": "lower",
+          "before": [
+            {
+              "v": 1,
+              "src": "Kira Run A, script 1"
+            },
+            {
+              "v": 2,
+              "src": "Kira Run A, script 2"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "speakers",
+          "name": "Speaker labels right",
+          "unit": "%",
+          "better": "higher",
+          "before": [
+            {
+              "v": 100,
+              "src": "Kira Run A, script 1"
+            },
+            {
+              "v": 100,
+              "src": "Kira Run A, script 2"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "terms_heard",
+          "name": "Technical terms transcribed right",
+          "unit": "%",
+          "better": "higher",
+          "before": [
+            {
+              "v": 100,
+              "src": "Kira Run A, script 1, 7 of 7"
+            },
+            {
+              "v": 100,
+              "src": "Kira Run A, script 2, 7 of 7"
+            }
+          ],
+          "after": []
+        }
+      ]
+    },
+    {
+      "name": "Help quality",
+      "kpis": [
+        {
+          "id": "cards_useful",
+          "name": "Concept cards rated useful",
+          "unit": "%",
+          "better": "higher",
+          "before": [
+            {
+              "v": 57,
+              "src": "Kira Run A, script 1, 4 of 7"
+            },
+            {
+              "v": 71,
+              "src": "Kira Run A, script 2, 5 of 7"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "cards_missing",
+          "name": "Technical terms with no card",
+          "unit": "%",
+          "better": "lower",
+          "before": [
+            {
+              "v": 0,
+              "src": "Kira Run A, script 1, 0 of 7"
+            },
+            {
+              "v": 14,
+              "src": "Kira Run A, script 2, 1 of 7 (LLM-as-a-judge)"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "q_useful",
+          "name": "Follow-up questions rated useful",
+          "unit": "%",
+          "better": "higher",
+          "before": [
+            {
+              "v": 67,
+              "src": "Kira Run A, script 1, 6 of 9"
+            },
+            {
+              "v": 33,
+              "src": "Kira Run A, script 2, 3 of 9"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "q_wrong",
+          "name": "Follow-up questions rated wrong",
+          "unit": "%",
+          "better": "lower",
+          "before": [
+            {
+              "v": 11,
+              "src": "Kira Run A, script 1, 1 of 9"
+            },
+            {
+              "v": 33,
+              "src": "Kira Run A, script 2, 3 of 9"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "q_leftover",
+          "name": "Left-over questions from an earlier topic",
+          "unit": "%",
+          "better": "lower",
+          "note": "All were rated wrong",
+          "before": [
+            {
+              "v": 11,
+              "src": "Kira Run A, script 1, 1 of 9"
+            },
+            {
+              "v": 22,
+              "src": "Kira Run A, script 2, 2 of 9"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "buyer_q_right",
+          "name": "Buyer questions handled right (answer, Not in docs, or nothing for small talk)",
+          "unit": "%",
+          "better": "higher",
+          "before": "none",
+          "after": [
+            {
+              "v": 100,
+              "src": "Claude, 7 of 7 test questions, real AI",
+              "date": "2026-12-05"
+            },
+            {
+              "v": 100,
+              "src": "Claude, 4 of 4 on the sales-06 script (3 answers, AMD not answered)",
+              "date": "2026-12-05"
+            },
+            {
+              "v": 95,
+              "src": "Claude, buyer-question test (22 lines), first run: 21 of 22; missed 'CXL 3.0' (a dot in a number split the question, fixed in logic.js)",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "Claude, buyer-question test (22 lines) after the fix: 22 of 22, 0 made-up answers",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "Auto run of Kira's 2 scripts: answer for KV cache, Not in docs for PII",
+              "date": "2026-12-06"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Spec, robustness and testers",
+      "kpis": [
+        {
+          "id": "spec",
+          "name": "PRD spec checks",
+          "unit": "%",
+          "better": "higher",
+          "note": "Pass = 1, warn = 0.5, fail = 0. Only the 7 checks that still apply to both builds (Kira scored 9; 50% across all 9)",
+          "before": [
+            {
+              "v": 64,
+              "src": "Kira Run A: 3 pass, 3 warn, 1 fail of 7 comparable checks",
+              "date": "2026-12-05"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "robust_run",
+          "name": "Robustness checks run (of 15)",
+          "unit": "%",
+          "better": "higher",
+          "before": [
+            {
+              "v": 0,
+              "src": "Kira Run A"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "rater2_cards",
+          "name": "Second rater (Claude): concept cards rated useful",
+          "unit": "%",
+          "better": "higher",
+          "note": "Same audio and docs through both builds. Grades in evals/manual/2026-12-06-claude-second-rater.json",
+          "before": [
+            {
+              "v": 75,
+              "src": "Claude, 6 of 8, auto run of build e5d224e",
+              "date": "2026-12-06"
+            }
+          ],
+          "after": [
+            {
+              "v": 60,
+              "src": "Claude, 6 of 10, auto run of final build (1 wrong: a CXL latency card when the buyer meant their own p99)",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "rater2_q",
+          "name": "Second rater (Claude): follow-up questions rated useful",
+          "unit": "%",
+          "better": "higher",
+          "note": "No before: on the old build no question set finished, so none were kept to rate",
+          "before": [],
+          "after": [
+            {
+              "v": 31,
+              "src": "Claude, 5 of 16; 5 were repeats and 2 were off-topic guide questions",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "rater2_q_wrong",
+          "name": "Second rater (Claude): follow-up questions rated wrong",
+          "unit": "%",
+          "better": "lower",
+          "before": [],
+          "after": [
+            {
+              "v": 31,
+              "src": "Claude, 5 of 16",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "testers_useful",
+          "name": "Outside testers: items rated useful",
+          "unit": "%",
+          "better": "higher",
+          "note": "3 testers, directional",
+          "before": [
+            {
+              "v": 37,
+              "src": "Kira, 7 of 19"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "testers_disappointed",
+          "name": "Outside testers: very disappointed without it",
+          "unit": "%",
+          "better": "higher",
+          "note": "Course benchmark 40%",
+          "before": [
+            {
+              "v": 33,
+              "src": "Kira, 1 of 3"
+            }
+          ],
+          "after": []
+        }
+      ]
+    },
+    {
+      "name": "Kira's two scripts, automated (same audio through both builds)",
+      "kpis": [
+        {
+          "id": "auto_wer",
+          "name": "Words transcribed wrong",
+          "unit": "%",
+          "better": "lower",
+          "before": [
+            {
+              "v": 6,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 10,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 7,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 7,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ],
+          "after": [
+            {
+              "v": 6,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 7,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 6,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 7,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "auto_speakers",
+          "name": "Speaker labels right",
+          "unit": "%",
+          "better": "higher",
+          "before": [
+            {
+              "v": 100,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ],
+          "after": [
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "auto_transcript_s",
+          "name": "Live transcript lag (end of speech to final text)",
+          "unit": "s",
+          "better": "lower",
+          "note": "Median per call",
+          "before": [
+            {
+              "v": 0.79,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0.76,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0.79,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0.73,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ],
+          "after": [
+            {
+              "v": 0.82,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0.77,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0.74,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0.85,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "auto_terms",
+          "name": "Script's technical terms that got a concept card",
+          "unit": "%",
+          "better": "higher",
+          "note": "Within 30 s of the word",
+          "before": [
+            {
+              "v": 43,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 43,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 57,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 57,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ],
+          "after": [
+            {
+              "v": 43,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 71,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 43,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 57,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "auto_card_s",
+          "name": "Concept card time (word spoken to card)",
+          "unit": "s",
+          "better": "lower",
+          "note": "Timed, not estimated. Spec: under 5 s. Median over the terms that got a card. Before the jargon trigger the final build measured 3.2 s (2 runs): it found more of the harder terms, and cards still waited for 18 words or the end of the turn",
+          "before": [
+            {
+              "v": 1.5,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 3.1,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.7,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 2.9,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ],
+          "after": [
+            {
+              "v": 1.6,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 2.7,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.8,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.8,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "auto_q_start_s",
+          "name": "Follow-up questions start (end of turn to first words)",
+          "unit": "s",
+          "better": "lower",
+          "before": [
+            {
+              "v": 1.02,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.1,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.15,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.23,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ],
+          "after": [
+            {
+              "v": 1.05,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.05,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.2,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 1.05,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "auto_q_done",
+          "name": "Follow-up question sets that finish and can be used",
+          "unit": "%",
+          "better": "higher",
+          "note": "Before: the stream never closed, so questions stayed half-done (see Changelog, Dec 6)",
+          "before": [
+            {
+              "v": 0,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 0,
+              "src": "auto run, build e5d224e (local, flash-lite as in Kira's Run A), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ],
+          "after": [
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ]
+        },
+        {
+          "id": "auto_doc_q",
+          "name": "Buyer's last question handled right",
+          "unit": "%",
+          "better": "higher",
+          "note": "Script 1 is in the docs (answer); script 2 isn't (Not in docs)",
+          "before": "none",
+          "after": [
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 1",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 1, run 2",
+              "date": "2026-12-06"
+            },
+            {
+              "v": 100,
+              "src": "auto run, claire-features final build with the jargon trigger (local, default models), script 2, run 2",
+              "date": "2026-12-06"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Not comparable (changed by design)",
+      "kpis": [
+        {
+          "id": "spec_one_card",
+          "name": "Spec: only one concept card on screen at a time",
+          "na": "v2 keeps a short stack of recent cards on purpose so the rep can glance back. Kira marked it fail on v1",
+          "before": [
+            {
+              "v": 0,
+              "src": "Kira Run A: fail, three cards stacked"
+            }
+          ],
+          "after": []
+        },
+        {
+          "id": "spec_delayed_label",
+          "name": "Spec: slow items labeled delayed",
+          "na": "v2 shows each item in its own place when it's ready (Next move, Questions to ask) instead of a delayed tag. Kira marked it fail on v1",
+          "before": [
+            {
+              "v": 0,
+              "src": "Kira Run A: fail, no delayed label"
+            }
+          ],
+          "after": []
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@ Write the post-call recap for a {{meeting_type}} meeting. The user is "You"; the
 
 Return JSON only:
 {
-  "title": "Under 6 words naming the call for a list of past calls: the company (or person) named in the call, then the main topic, like \"Acme: CXL pooling pilot\". If no company or person is named, just the topic.",
+  "title": "Under 6 words naming the call for a list of past calls: the company (or person) named in the call, then the main topic, like \"Acme: CXL pooling pilot\". If no company or person is named, use who the call was with (below) if given, else just the topic.",
   "summary": "2 to 3 sentences: who they are, what they need, where the deal or conversation stands.",
   "notes": { {{note_keys}} },
   "open_questions": ["..."]
@@ -13,6 +13,8 @@ Rules:
 - Each notes key holds short items, under 12 words each. Start from the running call notes below: keep what is still true, fix what the transcript corrects, add what is missing. Empty list if nothing was said.
 - open_questions: what is still open for the user to follow up on. Include questions the {{other_label}} asked that You did not clearly answer, and anything You promised to check or send. Include every item in the "not in the user's documents" list below unless the transcript shows You clearly answered it. Phrase each as the thing to resolve, under 12 words (e.g. "Confirm AMD MI300 support"). Empty list if none.
 - Do not use em dashes.
+
+Who the call was with (from the user's setup): {{call_with}}
 
 Questions the {{other_label}} asked during the call:
 {{their_questions}}

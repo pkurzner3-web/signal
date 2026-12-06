@@ -52,13 +52,24 @@ async function runFixture(browser, id) {
 
   if ((meta.docs || []).length) {
     await page.click('#docsBtn');
+    // Builds before Dec 6 have one file input with a tag picker; newer ones have "Your company" and "This call" sections.
+    const oneInput = await page.$('#docTag');
+    if (meta.with) await page.fill('#callWith', meta.with).catch(() => {});
     for (const d of meta.docs) {
-      await page.selectOption('#docTag', d.tag);
-      await page.setInputFiles('#docFiles', path.join(dir, d.file));
+      if (oneInput) {
+        await page.selectOption('#docTag', d.tag);
+        await page.setInputFiles('#docFiles', path.join(dir, d.file));
+      } else {
+        await page.setInputFiles(['team', 'role'].includes(d.tag) ? '#oursFiles' : '#thisFiles', path.join(dir, d.file));
+      }
       await sleep(300);
     }
     await page.click('#prepareBtn');
-    await page.waitForFunction(() => /^(done|failed)$/.test(document.getElementById('prepareMsg').dataset.state || ''), null, { timeout: 120000 });
+    // New builds set data-state when both Prepare passes finish; older builds (before Dec 5) only change the text.
+    await page.waitForFunction(() => {
+      const m = document.getElementById('prepareMsg');
+      return /^(done|failed)$/.test(m.dataset.state || '') || (!('state' in m.dataset) && /^(Ready|Prepare failed)/.test(m.textContent));
+    }, null, { timeout: 180000 });
     await page.click('#closeDrawer');
   }
 
@@ -84,7 +95,7 @@ async function runFixture(browser, id) {
 
   const gold = readJson(path.join(dir, 'transcript.gold.json'), null);
   const moments = readJson(path.join(dir, 'moments.gold.json'), null);
-  const metrics = computeMetrics(session, gold, moments);
+  const metrics = computeMetrics(session, gold, moments, undefined, meta.expect);
   if (JUDGE === 'gemini') {
     try { Object.assign(metrics, await judgeGemini(session)); } catch (e) { metrics.judge_error = e.message; }
   }

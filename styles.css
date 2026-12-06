@@ -113,8 +113,8 @@ p { margin: 0; }
 .check input { box-shadow: none; padding: 0; accent-color: var(--primary-bg); }
 .btn.small { padding: 6px 10px; font-size: var(--text-xs); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--glacier); outline-offset: 2px; }
-input, select {
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--glacier); outline-offset: 2px; }
+input, select, textarea {
   font: 400 var(--text-md) var(--sans);
   color: var(--fg);
   background: var(--surface);
@@ -311,6 +311,7 @@ ul.rc-edit:empty { padding-left: 6px; }
 .guide-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--s2); font-size: var(--text-sm); align-items: baseline; }
 .guide-list .mark { color: var(--accent-text); font-weight: 600; }
 .guide-list li.asked .gq { color: var(--faint); }
+.guide-list li.past { grid-template-columns: 18px minmax(0, 1fr) auto; }
 .q.from-guide .why { color: var(--accent-text); }
 
 /* Latency readout: quiet, tabular */
@@ -334,7 +335,7 @@ ul.rc-edit:empty { padding-left: 6px; }
 .settings-panel .btn.small { align-self: flex-start; margin-top: var(--s1); padding-left: 0; }
 
 /* Documents drawer */
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--surface); z-index: 30; padding: var(--s5); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); box-shadow: var(--shadow-pop); }
+.drawer { position: fixed; top: var(--panel-top, 0); right: 0; bottom: 0; width: min(460px, 100%); background: var(--surface); z-index: 30; padding: var(--s5); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); box-shadow: var(--shadow-pop); }
 .drawer-head { display: flex; justify-content: space-between; align-items: center; }
 .drawer h2 { font-size: var(--text-xl); }
 .upload-row { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; font-size: var(--text-sm); }
@@ -346,6 +347,16 @@ ul.rc-edit:empty { padding-left: 6px; }
 .tag.team { color: var(--accent-text); }
 #prepareBtn { align-self: flex-start; }
 .drawer-sub { font-size: var(--text-md); font-weight: 600; margin: var(--s4) 0 0; }
+/* Call setup: "Your company (all calls)" and "This call" */
+.ctx-block { display: flex; flex-direction: column; gap: var(--s2); }
+.ctx-block + .ctx-block { border-top: 1px solid var(--tint); margin-top: var(--s2); }
+.ctx-block .drawer-sub { margin-top: var(--s3); }
+.ctx-block .field-label { margin-top: var(--s1); }
+#callWith, #aboutYou { width: 100%; }
+#aboutYou { resize: vertical; line-height: 1.5; }
+.drawer-sub label { cursor: default; }
+#noContext .link { color: var(--accent-text); font-size: var(--text-sm); padding: 0; margin-left: var(--s1); }
+.past-hint { font-size: var(--text-sm); color: var(--fg); }
 .call-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .call { display: flex; align-items: center; gap: var(--s2); border-top: 1px solid var(--tint); }
 .call:first-child { border-top: 0; }

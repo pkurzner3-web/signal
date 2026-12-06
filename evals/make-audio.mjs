@@ -68,7 +68,12 @@ for (const id of dirs) {
     const start = cursor;
     const end = start + msOf(pcm.length);
     gold.push({ speaker: turn.speaker, text: turn.text, start, end });
-    (turn.moments || []).forEach((m, k) => moments.push({ id: `${id}-m${i}-${k}`, type: m.type, keywords: m.keywords, time: start, turn: i }));
+    (turn.moments || []).forEach((m, k) => {
+      // A moment with a "term" is timed to when that phrase is spoken (by its place in the line), not to the start of the turn.
+      const at = m.term ? turn.text.toLowerCase().indexOf(m.term.toLowerCase()) : -1;
+      const time = at > 0 ? start + Math.round(((end - start) * at) / turn.text.length) : start;
+      moments.push(Object.assign({ id: `${id}-m${i}-${k}`, type: m.type, keywords: m.keywords, time, turn: i }, m.term ? { term: m.term } : {}));
+    });
     parts.push(pcm);
     const gap = i % 3 === 2 ? 250 : 700; // every third handoff is quick, to test fast back-and-forth
     parts.push(silence(gap));

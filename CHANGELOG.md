@@ -1,5 +1,40 @@
 # Changelog
 
+## Dec 6, 2026: faster concept cards for jargon
+- **Why card time went up (2.3 s to 3.2 s on Kira's scripts):** not a slower pipeline. The AI step takes the same 0.6 to 1 s in both builds. Two things moved the number. The new build found more of the hard terms (p99 latency, LLM-as-a-judge) that the old one missed, and those arrive late, which raises the median. And AI cards waited for 18 new words or the end of the turn, so a term said early in a long answer sat for 3 to 5 s.
+- **Fix: acronyms and model names ask for a card right away.** When the live transcript shows a word like VPC, SOC2, INT8, p99 or vLLM that isn't in your docs' term map, Signal asks for a card with the last 14 words, without waiting (at most every 1.5 s). The words still go out with the regular check, so nothing said around them is skipped. Everyday acronyms (CEO, GPU, ROI, Q3) and numbers with units are ignored. (`logic.js` jargonCandidates, `app.js` onPartial)
+- **Result:** card time 2.0 s (4 runs), down from 3.2 s before the fix and 2.3 s on the old build. Acronym cards often land in under 2 s; VPC was about 4 s before.
+- The cards prompt now ignores words that look like transcription slips (it made a card for "on1", a half-heard "on one"). (`prompts/concepts.txt`)
+- Lowercase names (pinecone, time to first token) still wait for 18 words or the end of the turn.
+
+## Dec 6, 2026: Your context, and Call setup is only about the upcoming call
+- **New top-bar button, Your context** (side panel, used on every call): **Your product and company** documents (the only source for answers) and **About you**, a short note on your style and goals that shapes suggested questions and briefs. It's never used to answer the buyer.
+- **Call setup is now only this call:** **What's this call for?**, **Who's this call with?**, **What you know about them**, past calls with them, and Prepare. If Your context is empty, Call setup says so, with a link to it.
+- **What's this call for?** replaces the skill switches. **Discovery** uses the technical discovery skill; **Qualification** adds MEDDICC on top. Recruiting: behavioral, technical or both. The choice is remembered, sent to the AI with the call type ("Sales call (qualification)") and saved with each call, so Past calls show what each one was for.
+- **Call type renamed Sales call** (it was Sales discovery), since discovery is now one kind of sales call.
+- Side panels open below the top bar, so the top bar stays visible and you can switch panels in one click. One panel is open at a time.
+- Follow-up lines from past calls no longer guess: they only give an answer your documents state directly, and they ask whether a promised step happened instead of claiming it did. (`prompts/prepare.txt`)
+
+## Dec 6, 2026: evals: Kira's scripts automated, buyer-question test, second rater
+- **Kira's two Run A scripts are now automated fixtures** (`evals/fixtures/kira-s1-*`, `kira-s2-*`), so any build can be scored on her calls. Ran the old build (e5d224e) and the new one on the same audio and docs; results are in the scorecard's new "automated" group.
+- **New eval metrics:** whether each of the script's technical terms got a concept card and how many seconds after the word (timed, replacing estimates), and whether the buyer's last question got the right reply (answer from the docs, or Not in docs).
+- **Buyer-question test** (`npm run eval:answers`): 22 things a buyer says, with what Signal should do. Final build: 22 of 22, no made-up answers, 0.7 s median.
+- **Bug fix found by that test:** a question with a number in it ("Is CXL 3.0 supported?") was split at the dot and never reached the AI. (`logic.js`)
+- **Second rater:** Claude graded every card and question from both automated runs on Kira's scale (`evals/manual/2026-12-06-claude-second-rater.json`). Questions now finish, but a third of them repeat an earlier question or ask what the buyer just said.
+- **Run B checklist for Kira** (`evals/manual/RUN-B-CHECKLIST.md`). Two spec checks we changed on purpose (one card on screen, delayed label) are marked NA in the scorecard; Kira's baseline recomputes to 84 without them.
+
+## Dec 6, 2026: company context vs this call's context
+- **Call setup has two parts.** **Your company (all calls)** holds what you sell (product, technical FAQs, pricing, discovery checklist) and is kept for every call. **This call** has **Who's this call with?** and the account's documents; when the call ends they're saved with it in Past calls and cleared for the next call. The tag picker is gone: where you add a file says what it is. Documents saved by older versions sort themselves by their old tag.
+- **Answers come only from your company's documents**, never from notes about the account.
+- **Past calls with the same account feed the next one.** Type the same name in **Who's this call with?** and Signal shows how many past calls it found. Prepare reads their recaps (summary, notes, open questions): the account brief starts with where things stood, and questions to ask start with up to three lines that close the loop (marked **Last call**). The top one is the first Next move when the call starts. (`app.js`, `api/prepare.js`, `prompts/prepare.txt`)
+- If the fast model returns broken JSON while preparing (about 1 in 3 tries with a past call included, in testing), Prepare asks once more instead of failing.
+- The Recap's call name uses who the call was with when the transcript doesn't name the company.
+- **Bug fix: follow-up questions never finished.** The server's stream from Gemini stopped asking for more once a piece arrived with no text (Gemini's last piece only says it's done), so the stream never closed. Questions showed in their half-finished "thinking" style, couldn't be pinned, were missing from the export, and mid-answer questions were blocked until the next request cancelled the old one. On Vercel each request ran until the 60-second limit. It now closes about a second after the last question. (`lib/server.js`) Found while running Kira's scripts through both builds.
+
+## Dec 5, 2026: before and after scorecard
+- **`npm run scorecard`** averages every measurement per KPI, before vs after, into `evals/SCORECARD.md`. The data, with a source for each number, is in `evals/scorecard.json`.
+- **Before** is Kira's baseline (Run A on build e5d224e, both scripts and three outside testers), saved in `evals/manual/`. **After** so far: Prepare (5.3 s on Vercel, was failing), replies to buyer questions (0.65 s average, 100% handled right in spot checks) and recap time. The rest waits for Run B.
+
 ## Dec 5, 2026: Prepare no longer times out on Vercel
 - **Bug (found in Kira's baseline eval, Error 504):** Prepare used the smart model for the whole term map. On the free tier that took 54 to 158 seconds even for two short documents, and Vercel stops any request at 60 seconds, so Prepare failed every time on the live link. It only worked locally, where there's no limit.
 - **Fix: two passes.** The fast model builds the briefs, term map and questions to ask in about 5 seconds, and Signal is ready. A second pass then asks the top three smart models at once, keeps the first answer and merges in the terms the fast pass missed (about 11 terms become about 20, such as memory pooling, context window and tokens per second per dollar). It has a 45-second deadline; past it, Signal keeps the fast result. In testing it finished in 9 to 16 seconds. (`api/prepare.js`, `app.js`)
