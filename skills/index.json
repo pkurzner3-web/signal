@@ -2,21 +2,25 @@
   "meetingTypes": [
     {
       "id": "sales",
-      "label": "Sales discovery",
+      "label": "Sales call",
       "otherLabel": "Prospect",
-      "intro": "Sales discovery: understand the buyer's needs, numbers and buying process.",
+      "intro": "Set up the call you're about to have. What you sell lives in Your context.",
       "docTags": [
         {
           "id": "account",
           "label": "Account",
           "side": "other",
-          "hint": "the company you're meeting: filings, articles, past call notes"
+          "hint": "the company you're meeting: filings, articles, past call notes",
+          "section": "What you know about them",
+          "sectionHint": "Emails, LinkedIn, articles, call notes. Cleared when the call ends and saved with it in Past calls."
         },
         {
           "id": "team",
           "label": "Team",
           "side": "ours",
-          "hint": "your side: product sheets, pricing, discovery checklist"
+          "hint": "your side: product sheets, pricing, discovery checklist",
+          "section": "Your product and company",
+          "sectionHint": "Product one-pagers, technical FAQs, pricing, your discovery checklist. Signal answers the buyer's questions only from these."
         }
       ],
       "skills": [
@@ -35,25 +39,110 @@
         "Current tools and competitors",
         "Timeline",
         "Next steps"
+      ],
+      "withLabel": "Who's this call with?",
+      "withPlaceholder": "Company or person, e.g. Acme or Dana Lee",
+      "purposeLabel": "What's this call for?",
+      "purposes": [
+        {
+          "id": "discovery",
+          "label": "Discovery",
+          "hint": "Learn their technical needs, pain and buying process.",
+          "skills": [
+            "sales-discovery.md"
+          ]
+        },
+        {
+          "id": "qualification",
+          "label": "Qualification",
+          "hint": "Check whether the deal is real: MEDDICC on top of discovery.",
+          "skills": [
+            "sales-discovery.md",
+            "meddicc.md"
+          ]
+        }
+      ],
+      "aboutPlaceholder": "Your style and goals, e.g. New AE. Goal this quarter: 3 pilots. I like open questions and short follow-ups.",
+      "basics": [
+        "latency",
+        "throughput",
+        "bandwidth",
+        "memory",
+        "storage",
+        "compute",
+        "cluster",
+        "server",
+        "data center",
+        "cloud",
+        "on-prem",
+        "inference",
+        "training",
+        "model",
+        "AI model",
+        "large language model",
+        "LLM",
+        "GPU",
+        "CPU",
+        "chip",
+        "API",
+        "SDK",
+        "open source",
+        "hallucination",
+        "hallucinations",
+        "prompt",
+        "chatbot",
+        "fine-tuning",
+        "dataset",
+        "pipeline",
+        "workload",
+        "scale",
+        "scalability",
+        "uptime",
+        "security",
+        "compliance",
+        "encryption",
+        "vendor",
+        "pilot",
+        "proof of concept",
+        "POC",
+        "procurement",
+        "budget",
+        "ROI",
+        "TCO",
+        "SaaS",
+        "subscription",
+        "license",
+        "integration",
+        "dashboard",
+        "analytics",
+        "automation",
+        "deployment",
+        "cost per token",
+        "token",
+        "tokens"
       ]
     },
     {
       "id": "recruiting",
       "label": "Recruiting interview",
       "otherLabel": "Candidate",
-      "intro": "Recruiting interview: get specific evidence from the candidate and cover the interview guide.",
+      "intro": "Set up the interview you're about to have. The role lives in Your context.",
       "docTags": [
         {
           "id": "candidate",
           "label": "Candidate",
           "side": "other",
-          "hint": "resume, portfolio, LinkedIn export"
+          "hint": "resume, portfolio, LinkedIn export",
+          "section": "About the candidate",
+          "sectionHint": "Resume, portfolio or LinkedIn export. Cleared when the interview ends and saved with it in Past calls."
         },
         {
           "id": "role",
           "label": "Role",
           "side": "ours",
-          "hint": "job description, interview guide, scorecard"
+          "hint": "job description, interview guide, scorecard",
+          "section": "The role",
+          "sectionHint": "Job description, interview guide and scorecard."
         }
       ],
       "skills": [
@@ -72,6 +161,64 @@
         "Examples given",
         "Follow-ups to check",
         "Next steps"
+      ],
+      "withLabel": "Who's the candidate?",
+      "withPlaceholder": "Name, e.g. Sam Rivera",
+      "purposeLabel": "What's this interview for?",
+      "purposes": [
+        {
+          "id": "both",
+          "label": "Behavioral and technical",
+          "hint": "Evidence of how they've acted, and how deep their technical knowledge goes.",
+          "skills": [
+            "star-behavioral.md",
+            "technical-depth.md"
+          ]
+        },
+        {
+          "id": "behavioral",
+          "label": "Behavioral",
+          "hint": "Specific stories of how they've acted, checked with STAR.",
+          "skills": [
+            "star-behavioral.md"
+          ]
+        },
+        {
+          "id": "technical",
+          "label": "Technical",
+          "hint": "How deeply they understand the work they describe.",
+          "skills": [
+            "technical-depth.md"
+          ]
+        }
+      ],
+      "aboutPlaceholder": "Your style and goals, e.g. Hiring manager. I want concrete examples and I tend to talk too much.",
+      "basics": [
+        "resume",
+        "CV",
+        "interview",
+        "hiring manager",
+        "recruiter",
+        "onboarding",
+        "offer",
+        "compensation",
+        "salary",
+        "equity",
+        "bonus",
+        "culture",
+        "team",
+        "manager",
+        "stakeholder",
+        "roadmap",
+        "KPI",
+        "OKR",
+        "agile",
+        "sprint",
+        "remote",
+        "hybrid",
+        "relocation",
+        "notice period",
+        "references"
       ]
     }
   ]

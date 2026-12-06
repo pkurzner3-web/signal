@@ -1,0 +1,38 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Walk me through where your team is on retrieval-augmented generation.",
+    "start": 800,
+    "end": 4215
+  },
+  {
+    "speaker": "prospect",
+    "text": "We have a prototype on Pinecone, but hallucinations are a blocker for our compliance team.",
+    "start": 4915,
+    "end": 10397
+  },
+  {
+    "speaker": "rep",
+    "text": "What does the compliance review require?",
+    "start": 11097,
+    "end": 13317
+  },
+  {
+    "speaker": "prospect",
+    "text": "Everything has to run inside our VPC, and we need SOC 2 Type II plus a data processing agreement before legal will sign.",
+    "start": 13567,
+    "end": 21279
+  },
+  {
+    "speaker": "rep",
+    "text": "Anything else on the evaluation side?",
+    "start": 21979,
+    "end": 24182
+  },
+  {
+    "speaker": "prospect",
+    "text": "We have no real test suite. We use LLM-as-a-judge, but nobody trusts the scores. How do you handle PII redaction before embeddings?",
+    "start": 24882,
+    "end": 33534
+  }
+]

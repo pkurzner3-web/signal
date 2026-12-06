@@ -1,0 +1,79 @@
+{
+  "title": "Inference lead asks product questions the docs answer (demo call for answers from documents)",
+  "voices": {
+    "rep": "Samantha",
+    "prospect": "Daniel"
+  },
+  "turns": [
+    {
+      "speaker": "rep",
+      "text": "Thanks for joining. I'd love to hear how your inference setup looks today.",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "Sure. We serve a seventy billion parameter model on vLLM across about two hundred H100s. Our longest chats run past a hundred thousand tokens, and the KV cache keeps running out of GPU memory.",
+      "moments": [
+        { "type": "pain", "keywords": ["kv cache", "memory", "long context", "context", "tokens"] }
+      ]
+    },
+    {
+      "speaker": "rep",
+      "text": "That's exactly the problem Lumora Pool is built for. It lets servers in a rack share one big pool of memory.",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "Okay, but we're not rewriting our serving stack. Does it work with vLLM, or do we have to switch frameworks?",
+      "moments": [
+        { "type": "doc_question", "keywords": ["vllm", "plugin", "tensorrt"] }
+      ]
+    },
+    {
+      "speaker": "rep",
+      "text": "Good question. Let me make sure I give you the right answer on that.",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "The other worry is speed. Pooled memory sounds slower than local memory. How much latency does CXL actually add?",
+      "moments": [
+        { "type": "objection", "keywords": ["latency", "nanosecond", "200", "300", "p95"] }
+      ]
+    },
+    {
+      "speaker": "rep",
+      "text": "Understood. Speed matters a lot for a chat product.",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "And we have no budget left this year. Is there a way to try it before we commit to anything?",
+      "moments": [
+        { "type": "doc_question", "keywords": ["pilot", "free", "30 days", "evaluation"] }
+      ]
+    },
+    {
+      "speaker": "rep",
+      "text": "There is. What would a successful trial need to show your team?",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "Mostly cost per token and tail latency. One more thing, does it support AMD MI300 servers? Part of our fleet is moving to AMD next year.",
+      "moments": []
+    },
+    {
+      "speaker": "rep",
+      "text": "I'll confirm AMD support with our engineers and send it over today.",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "Great. Send that and a pilot proposal, and I'll loop in our VP of infrastructure.",
+      "moments": [
+        { "type": "decision_maker", "keywords": ["vp", "infrastructure", "approve", "decision"] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "sales-04-fintech-quant-m3-0",
+    "type": "pain",
+    "keywords": [
+      "batch",
+      "finishes",
+      "slips",
+      "overnight",
+      "bottleneck"
+    ],
+    "time": 15228,
+    "turn": 3
+  },
+  {
+    "id": "sales-04-fintech-quant-m7-0",
+    "type": "competitor",
+    "keywords": [
+      "cpu offload",
+      "open source",
+      "tried",
+      "alternative"
+    ],
+    "time": 31846,
+    "turn": 7
+  },
+  {
+    "id": "sales-04-fintech-quant-m9-0",
+    "type": "budget",
+    "keywords": [
+      "budget",
+      "two hundred thousand",
+      "december"
+    ],
+    "time": 40609,
+    "turn": 9
+  },
+  {
+    "id": "sales-04-fintech-quant-m9-1",
+    "type": "timeline",
+    "keywords": [
+      "december",
+      "year"
+    ],
+    "time": 40609,
+    "turn": 9
+  },
+  {
+    "id": "sales-04-fintech-quant-m11-0",
+    "type": "decision_maker",
+    "keywords": [
+      "coo",
+      "compliance",
+      "sign off",
+      "production"
+    ],
+    "time": 48527,
+    "turn": 11
+  }
+]

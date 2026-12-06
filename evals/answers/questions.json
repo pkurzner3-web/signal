@@ -1,0 +1,28 @@
+{
+  "docs": ["../fixtures/_docs/lumora-one-pager.md", "../fixtures/_docs/lumora-battlecard.md"],
+  "about": "Things a buyer says on a call, with what Signal should do given the two Lumora sample docs. answer = reply from the docs with a source; not_in_docs = a product question the docs don't cover, so Signal shows Not in docs with a line to say; none = not a question for the docs (small talk, a check-in, or a statement), so nothing appears.",
+  "questions": [
+    { "say": "Okay, that helps. Does it work with vLLM?", "expect": "answer" },
+    { "say": "How much memory can one rack actually hold?", "expect": "answer" },
+    { "say": "What does CXL add in latency compared with local DRAM?", "expect": "answer" },
+    { "say": "And how is it priced?", "expect": "answer" },
+    { "say": "How long is the pilot, and how would we measure success?", "expect": "answer" },
+    { "say": "Is CXL 3.0 supported, or only 2.0?", "expect": "answer" },
+    { "say": "Our security team will ask this first. Does any of our data leave the premises?", "expect": "answer" },
+    { "say": "We looked at Vantage Fabric too. How are you different from them?", "expect": "answer" },
+    { "say": "Does it support TensorRT-LLM as well?", "expect": "answer" },
+    { "say": "We tried INT8 on one model, but accuracy dropped on long context. What is your approach to KV cache management?", "expect": "answer", "from": "Kira script 1" },
+    { "say": "Does it support AMD MI300 servers?", "expect": "not_in_docs" },
+    { "say": "Do you have SOC 2 Type II?", "expect": "not_in_docs" },
+    { "say": "We use LLM-as-a-judge, but nobody trusts the scores. How do you handle PII redaction before embeddings?", "expect": "not_in_docs", "from": "Kira script 2" },
+    { "say": "What's the lead time to get a rack shipped to us?", "expect": "not_in_docs" },
+    { "say": "What's the power draw per appliance?", "expect": "not_in_docs" },
+    { "say": "Do you offer 24/7 support with an SLA?", "expect": "not_in_docs" },
+    { "say": "How was your weekend, by the way?", "expect": "none" },
+    { "say": "Does that make sense so far?", "expect": "none" },
+    { "say": "Sorry, can you hear me okay?", "expect": "none" },
+    { "say": "Could you repeat that last part?", "expect": "none" },
+    { "say": "We run about four hundred H100s today, mostly on a seventy billion parameter model.", "expect": "none" },
+    { "say": "What would you need from us to set up a pilot?", "expect": "answer" }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "title": "Sales call 2: RAG and compliance (Kira's script)",
+  "voices": {
+    "rep": "Samantha",
+    "prospect": "Daniel"
+  },
+  "turns": [
+    {
+      "speaker": "rep",
+      "text": "Walk me through where your team is on retrieval-augmented generation.",
+      "moments": [
+        {
+          "type": "term",
+          "term": "retrieval-augmented generation",
+          "keywords": [
+            "retrieval-augmented generation"
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "prospect",
+      "text": "We have a prototype on Pinecone, but hallucinations are a blocker for our compliance team.",
+      "moments": [
+        {
+          "type": "term",
+          "term": "Pinecone",
+          "keywords": [
+            "Pinecone"
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "rep",
+      "text": "What does the compliance review require?",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "Everything has to run inside our VPC, and we need SOC 2 Type II plus a data processing agreement before legal will sign.",
+      "moments": [
+        {
+          "type": "term",
+          "term": "VPC",
+          "keywords": [
+            "VPC"
+          ]
+        },
+        {
+          "type": "term",
+          "term": "SOC 2 Type II",
+          "keywords": [
+            "SOC 2 Type II"
+          ]
+        }
+      ]
+    },
+    {
+      "speaker": "rep",
+      "text": "Anything else on the evaluation side?",
+      "moments": []
+    },
+    {
+      "speaker": "prospect",
+      "text": "We have no real test suite. We use LLM-as-a-judge, but nobody trusts the scores. How do you handle PII redaction before embeddings?",
+      "moments": [
+        {
+          "type": "term",
+          "term": "LLM-as-a-judge",
+          "keywords": [
+            "LLM-as-a-judge"
+          ]
+        },
+        {
+          "type": "term",
+          "term": "PII",
+          "keywords": [
+            "PII"
+          ]
+        },
+        {
+          "type": "term",
+          "term": "embeddings",
+          "keywords": [
+            "embeddings"
+          ]
+        },
+        {
+          "type": "doc_question",
+          "term": "How do you handle PII redaction before embeddings?",
+          "keywords": [
+            "pii",
+            "redaction",
+            "embeddings"
+          ]
+        }
+      ]
+    }
+  ]
+}

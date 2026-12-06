@@ -161,6 +161,7 @@
       let body = m[2].trim();
       const guide = /^\[guide\]\s*/i.test(body);
       body = body.replace(/^\[guide\]\s*/i, '');
+      body = body.replace(/^\[([^\]]+)\](?=\s*(::|$))/, '$1'); // the model sometimes wraps the question itself in brackets
       const parts = body.split('::').map((p) => p.trim());
       const scoreRaw = parts.length >= 4 ? parts[3] : '';
       const score = Number((scoreRaw.match(/[1-5]/) || [])[0]) || 3;
@@ -175,9 +176,20 @@
     return out.filter((x) => x.q).slice(0, 3);
   }
 
+  // Drops suggestions that repeat one already shown, asked or dismissed (seen), or that hand the
+  // other side's own question back to them (theirs). The prompt asks for this too; this makes it certain.
+  function freshQuestions(candidates, seen, theirs) {
+    const old = (seen || []).filter(Boolean);
+    const asked = (theirs || []).filter(Boolean);
+    return (candidates || []).filter((c) => c && c.q
+      && !old.some((s) => similarity(s, c.q) > 0.7)
+      && !asked.some((s) => similarity(s, c.q) > 0.7));
+  }
+
   // Keeps the top question stable: replace it only when a candidate clearly beats it.
+  // Backups (everything after the top) need at least minScore, so a weak turn shows one question, not three.
   function chooseQuestions(current, candidates, nowMs, opts) {
-    const o = Object.assign({ margin: 1, maxAgeMs: 45000 }, opts || {});
+    const o = Object.assign({ margin: 1, maxAgeMs: 45000, minScore: 0 }, opts || {});
     const top = current && current[0];
     const ranked = candidates.slice().sort((a, b) => b.score - a.score);
     let keepTop = false;
@@ -192,10 +204,103 @@
     pinned.forEach((x) => next.push(x));
     for (const c of ranked) {
       if (next.length >= 3) break;
+      if (next.length && c.score < o.minScore) continue;
       if (next.some((x) => similarity(x.q, c.q) > 0.7)) continue;
       next.push(c);
     }
     return { list: next.slice(0, 3), topChanged: !top || next[0] !== top };
+  }
+
+  // ---------- Answers from documents ----------
+  // Returns the last question in a stretch of speech, or '' if there is none.
+  // A sentence counts if it ends with "?", or has no end punctuation and opens like a question.
+  const OPENER = /^(does|do|can|could|is|are|will|would|have|has|how|what|which|why|when|where|who)\b/i;
+  function findQuestion(text) {
+    // A dot inside a number ("CXL 3.0", "$1.5M") doesn't end a sentence.
+    const sentences = String(text || '').match(/(?:[^.?!]|\.(?=\d))+[.?!]*/g) || [];
+    for (let i = sentences.length - 1; i >= 0; i--) {
+      const s = sentences[i].trim();
+      if (tokens(s).length < 4) continue;
+      if (/\?$/.test(s) || (!/[.!]$/.test(s) && OPENER.test(s))) return s;
+    }
+    return '';
+  }
+
+  const STOP = new Set(('a an the and or but if then so of to in on at for from by with about as into over under ' +
+    'is are was were be been being do does did doing have has had having can could will would should may might must ' +
+    'i you he she it we they me him her us them my your our their its this that these those there here ' +
+    'what which who whom whose when where why how not no yes just also very really much many more most some any all ' +
+    'get got make made like okay ok well sure right yeah um uh know think mean say said tell going want need use using ' +
+    'work works working thing things way lot kind sort actually basically').split(' '));
+
+  function contentTerms(text) {
+    return tokens(text)
+      .map((w) => w.replace(/'s$/, '').replace(/^(.{4,})s$/, '$1'))
+      .filter((w) => w.length > 1 && !STOP.has(w));
+  }
+
+  // Splits documents into passages of about maxChars, on paragraph and sentence boundaries.
+  function chunkDocs(docs, maxChars) {
+    const max = maxChars || 700;
+    const out = [];
+    (docs || []).forEach((d) => {
+      const paras = String(d.text || '').split(/\n\s*\n|\n(?=[#*-] )/).map((p) => p.trim()).filter(Boolean);
+      let cur = '';
+      const flush = () => { if (cur.trim()) out.push({ name: d.name, tag: d.tag, text: cur.trim() }); cur = ''; };
+      paras.forEach((p) => {
+        const pieces = p.length > max ? p.match(/[^.?!]+[.?!]*\s*/g) || [p] : [p];
+        pieces.forEach((piece, i) => {
+          if (cur && cur.length + piece.length > max) flush();
+          cur += (cur && i === 0 ? '\n' : '') + piece;
+        });
+      });
+      flush();
+    });
+    return out;
+  }
+
+  // Ranks passages by shared rare words with the query. Returns up to k passages with a score above 0.
+  function rankChunks(chunks, query, k) {
+    const q = Array.from(new Set(contentTerms(query)));
+    if (!q.length || !chunks.length) return [];
+    const sets = chunks.map((c) => new Set(contentTerms(c.text)));
+    const n = chunks.length;
+    const idf = {};
+    q.forEach((t) => {
+      const df = sets.filter((s) => s.has(t)).length;
+      idf[t] = df ? Math.log(1 + n / df) : 0;
+    });
+    return chunks
+      .map((c, i) => ({ c, score: q.reduce((sum, t) => sum + (sets[i].has(t) ? idf[t] : 0), 0) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, k || 5)
+      .map((x) => Object.assign({}, x.c, { score: Math.round(x.score * 100) / 100 }));
+  }
+
+  // ---------- Jargon spotting (fast card trigger) ----------
+  // Words that look like technical jargon even in a raw live transcript: acronyms and mixed case (VPC, SOC2,
+  // vLLM, TensorRT) or letters mixed with digits (INT8, p99, A100). Everyday short words and plain numbers
+  // with units are skipped. Product names in lowercase ("pinecone") are not caught: the turn-end check finds those.
+  const EVERYDAY = new Set(('i im ive ill id ok okay ai api apis gpu gpus cpu cpus ceo cto cfo coo cro cmo vp svp evp ' +
+    'us usa uk eu it hr pm am tv pc pr ui ux qa faq faqs roi kpi kpis b2b b2c saas sla slas mvp poc tbd asap fyi eod eta ' +
+    'q1 q2 q3 q4 h1 h2 fy fy24 fy25 fy26 fy27 2d 3d 4k 5g aws gcp').split(' '));
+  function jargonCandidates(text) {
+    const out = [];
+    const seen = new Set();
+    for (const raw of String(text || '').split(/\s+/)) {
+      const w = raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '').replace(/['’](s|m|re|ve|ll|d)$/i, '');
+      if (w.length < 2 || w.length > 24) continue;
+      const k = w.toLowerCase();
+      if (EVERYDAY.has(k) || seen.has(k)) continue;
+      if (/^\d+(st|nd|rd|th|s|x|k|m|b|am|pm|ms|s|gb|tb|mb|kb|pb|hz|ghz|mhz|w|kw|mw)?$/i.test(w)) continue; // numbers and units
+      if (/^[IVX]+$/.test(w)) continue; // roman numerals (Type II)
+      const caps = (w.match(/[A-Z]/g) || []).length;
+      // letters with digits: INT8, A100, p99, fp16. Not "on1" (a half-heard "on one"): lowercase needs 2+ digits.
+      const mixed = /[A-Za-z]/.test(w) && /\d/.test(w) && (caps >= 1 || (w.match(/\d/g) || []).length >= 2);
+      if (caps >= 2 || mixed) { seen.add(k); out.push(w); }
+    }
+    return out;
   }
 
   // ---------- Stats ----------
@@ -221,5 +326,5 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
-  root.SignalLogic = { tokens, tokensWithOffsets, wer, similarity, buildBlocks, punctuateWords, findQuote, parseQuestions, chooseQuestions, percentile, backoffDelays, formatClock };
+  root.SignalLogic = { tokens, tokensWithOffsets, wer, similarity, buildBlocks, punctuateWords, findQuote, parseQuestions, freshQuestions, chooseQuestions, findQuestion, chunkDocs, rankChunks, percentile, backoffDelays, formatClock, jargonCandidates };
 })(typeof window !== 'undefined' ? window : globalThis);

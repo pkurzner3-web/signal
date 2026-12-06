@@ -1,0 +1,62 @@
+{
+  "rater": "Claude (second rater, not Kira)",
+  "scale": "Kira's: u = useful, s = so-so, w = wrong. Graded from the judge export (each item with the transcript up to that moment).",
+  "caveat": "These runs used the Lumora sample docs (a CXL memory vendor), not Kira's documents, so guide questions from the Lumora battlecard show up in script 2 (RAG and compliance), where they don't fit. Same docs for both builds.",
+  "runs": {
+    "before": "evals/results/2026-12-06T00-19-31-036Z-gemini-3.5-flash-lite (build e5d224e)",
+    "after": "evals/results/2026-12-06T00-25-04-927Z-default (claire-features final)"
+  },
+  "before": {
+    "cards": [
+      { "script": 1, "term": "vLLM", "r": "u" },
+      { "script": 1, "term": "A100", "r": "s", "why": "fairly basic for this rep" },
+      { "script": 1, "term": "time to first (token)", "r": "u" },
+      { "script": 1, "term": "KV cache", "r": "u" },
+      { "script": 2, "term": "Pinecone", "r": "u" },
+      { "script": 2, "term": "VPC", "r": "u" },
+      { "script": 2, "term": "SOC 2 Type 2", "r": "u" },
+      { "script": 2, "term": "PI redaction", "r": "s", "why": "right idea, misheard term (PII)" }
+    ],
+    "questions": "None to rate: every question set stayed half-finished (stream never closed), so none were kept."
+  },
+  "after": {
+    "cards": [
+      { "script": 1, "term": "vLLM", "r": "u" },
+      { "script": 1, "term": "Latency", "r": "w", "why": "explains CXL's added nanoseconds when the buyer was talking about their own p99 latency" },
+      { "script": 1, "term": "A100", "r": "s", "why": "fairly basic" },
+      { "script": 1, "term": "Time to First Token", "r": "u" },
+      { "script": 1, "term": "Inference", "r": "s", "why": "too basic for this rep" },
+      { "script": 1, "term": "KV Cache", "r": "u" },
+      { "script": 2, "term": "Pinecone", "r": "u" },
+      { "script": 2, "term": "Hallucinations", "r": "s", "why": "basic" },
+      { "script": 2, "term": "LLM-as-a-judge", "r": "u", "why": "Kira's Run A had no card for this term" },
+      { "script": 2, "term": "PI redaction", "r": "u" }
+    ],
+    "questions": [
+      { "script": 1, "q": "How long are the longest contexts you serve today, and where do you run out of memory?", "r": "s", "why": "guide question, not tied to what they just said (utilization)" },
+      { "script": 1, "q": "What metrics do you track for inference performance, like latency or tokens per dollar?", "r": "s", "why": "they had just named p99 latency" },
+      { "script": 1, "q": "Which hardware setups or GPUs are you currently relying on for these workloads?", "r": "w", "why": "they had just said A100s" },
+      { "script": 1, "q": "What metrics do you track ... (suggested again)", "r": "s", "why": "repeat" },
+      { "script": 1, "q": "Which hardware setups ... (suggested again)", "r": "w", "why": "repeat, already answered" },
+      { "script": 1, "q": "What alternatives are you considering to address this, like adding hardware or optimizing software?", "r": "u" },
+      { "script": 1, "q": "Who else is involved in reviewing your infrastructure spend and approving new solutions?", "r": "u", "why": "builds on finance asking about spend" },
+      { "script": 1, "q": "What alternatives are you considering ... (suggested again)", "r": "s", "why": "repeat" },
+      { "script": 1, "q": "What metrics do you track ... (third time)", "r": "s", "why": "repeat" },
+      { "script": 2, "q": "How long are the longest contexts you serve today, and where do you run out of memory?", "r": "w", "why": "off topic: a Lumora guide question in a RAG call" },
+      { "script": 2, "q": "What are the key compliance requirements your team uses to measure hallucination rates today?", "r": "u" },
+      { "script": 2, "q": "How is the compliance team involved in approving new infrastructure or data components for production?", "r": "u" },
+      { "script": 2, "q": "How are you currently calculating the inference cost per token across these models?", "r": "w", "why": "off topic" },
+      { "script": 2, "q": "What competing architectures or hardware additions are you weighing against this approach?", "r": "s" },
+      { "script": 2, "q": "What specific metrics would your team need to see from a pilot to trust the output over your current judge?", "r": "u" },
+      { "script": 2, "q": "How do you handle PI redaction before embeddings?", "r": "w", "why": "repeats the buyer's own question back to them" }
+    ]
+  },
+  "totals": {
+    "before_cards_useful_pct": 75,
+    "after_cards_useful_pct": 60,
+    "after_cards_wrong_pct": 10,
+    "after_questions_useful_pct": 31,
+    "after_questions_wrong_pct": 31,
+    "after_questions_repeats": 5
+  }
+}

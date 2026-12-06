@@ -1,9 +1,34 @@
-Write a post-call recap for a {{meeting_type}} meeting, ready to paste into a CRM or notes app. The user is "You"; the other side is "{{other_label}}".
+Write the post-call recap for a {{meeting_type}} meeting. The user is "You"; the other side is "{{other_label}}". The user will skim it, edit it and paste it into a CRM.
 
-Plain text, no markdown symbols except "- " for bullets. Under 200 words. Use these headings on their own lines, in this order: Summary, {{note_headings}}, Open questions.
-Only include facts that were said in the call. Write "None noted" under a heading with nothing to report.
+Return JSON only:
+{
+  "title": "Under 6 words naming the call for a list of past calls: the company (or person) named in the call, then the main topic, like \"Acme: CXL pooling pilot\". If no company or person is named, use who the call was with (below) if given, else just the topic.",
+  "summary": "2 to 3 sentences: who they are, what they need, where the deal or conversation stands.",
+  "notes": { {{note_keys}} },
+  "open_questions": ["..."]
+}
 
-Call notes (JSON):
+Rules:
+- Only facts that were said in the call. Never guess.
+- Each notes key holds short items, under 12 words each. Start from the running call notes below: keep what is still true, fix what the transcript corrects, add what is missing. Empty list if nothing was said.
+- open_questions: what is still open for the user to follow up on. Include questions the {{other_label}} asked that You did not clearly answer, and anything You promised to check or send. Include every item in the "not in the user's documents" list below unless the transcript shows You clearly answered it. Phrase each as the thing to resolve, under 12 words (e.g. "Confirm AMD MI300 support"). Empty list if none.
+- Do not use em dashes.
+
+Who the call was with (from the user's setup): {{call_with}}
+
+Questions the {{other_label}} asked during the call:
+{{their_questions}}
+
+Of those, answered on screen from the user's documents (the user may or may not have said the answer):
+{{doc_answered}}
+
+Of those, not in the user's documents (Signal suggested saying they would follow up):
+{{not_in_docs}}
+
+Running summary:
+{{summary}}
+
+Running call notes (JSON):
 {{notes}}
 
 Transcript:

@@ -1,0 +1,64 @@
+[
+  {
+    "id": "sales-01-inference-startup-m3-0",
+    "type": "pain",
+    "keywords": [
+      "memory",
+      "kv cache",
+      "long context",
+      "context",
+      "latency"
+    ],
+    "time": 18748,
+    "turn": 3
+  },
+  {
+    "id": "sales-01-inference-startup-m5-0",
+    "type": "competitor",
+    "keywords": [
+      "h200",
+      "gpu",
+      "hbm",
+      "buying"
+    ],
+    "time": 32535,
+    "turn": 5
+  },
+  {
+    "id": "sales-01-inference-startup-m7-0",
+    "type": "timeline",
+    "keywords": [
+      "q2",
+      "pilot",
+      "timeline",
+      "launch",
+      "month"
+    ],
+    "time": 44372,
+    "turn": 7
+  },
+  {
+    "id": "sales-01-inference-startup-m9-0",
+    "type": "decision_maker",
+    "keywords": [
+      "cto",
+      "sign",
+      "approve",
+      "decision"
+    ],
+    "time": 55421,
+    "turn": 9
+  },
+  {
+    "id": "sales-01-inference-startup-m11-0",
+    "type": "objection",
+    "keywords": [
+      "latency",
+      "microsecond",
+      "slow",
+      "risk"
+    ],
+    "time": 68001,
+    "turn": 11
+  }
+]

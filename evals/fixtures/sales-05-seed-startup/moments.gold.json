@@ -1,0 +1,71 @@
+[
+  {
+    "id": "sales-05-seed-startup-m3-0",
+    "type": "pain",
+    "keywords": [
+      "margins",
+      "memory",
+      "spend",
+      "underwater"
+    ],
+    "time": 12108,
+    "turn": 3
+  },
+  {
+    "id": "sales-05-seed-startup-m5-0",
+    "type": "timeline",
+    "keywords": [
+      "six months",
+      "series a",
+      "months"
+    ],
+    "time": 24235,
+    "turn": 5
+  },
+  {
+    "id": "sales-05-seed-startup-m5-1",
+    "type": "budget",
+    "keywords": [
+      "margin",
+      "fifty percent",
+      "cost"
+    ],
+    "time": 24235,
+    "turn": 5
+  },
+  {
+    "id": "sales-05-seed-startup-m7-0",
+    "type": "competitor",
+    "keywords": [
+      "vllm",
+      "paged attention",
+      "prompt caching",
+      "software"
+    ],
+    "time": 31540,
+    "turn": 7
+  },
+  {
+    "id": "sales-05-seed-startup-m9-0",
+    "type": "objection",
+    "keywords": [
+      "price",
+      "contract",
+      "annual",
+      "afford"
+    ],
+    "time": 42648,
+    "turn": 9
+  },
+  {
+    "id": "sales-05-seed-startup-m11-0",
+    "type": "decision_maker",
+    "keywords": [
+      "co-founder",
+      "decide",
+      "me"
+    ],
+    "time": 51772,
+    "turn": 11
+  }
+]

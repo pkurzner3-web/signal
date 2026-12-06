@@ -1,0 +1,96 @@
+[
+  {
+    "id": "demo-lumora-discovery-m1-0",
+    "type": "term",
+    "keywords": [
+      "vLLM"
+    ],
+    "time": 6871,
+    "turn": 1,
+    "term": "vLLM"
+  },
+  {
+    "id": "demo-lumora-discovery-m1-1",
+    "type": "term",
+    "keywords": [
+      "H100"
+    ],
+    "time": 8724,
+    "turn": 1,
+    "term": "H100s"
+  },
+  {
+    "id": "demo-lumora-discovery-m1-2",
+    "type": "term",
+    "keywords": [
+      "KV cache"
+    ],
+    "time": 13117,
+    "turn": 1,
+    "term": "KV cache"
+  },
+  {
+    "id": "demo-lumora-discovery-m1-3",
+    "type": "term",
+    "keywords": [
+      "p95"
+    ],
+    "time": 16274,
+    "turn": 1,
+    "term": "p95 latency"
+  },
+  {
+    "id": "demo-lumora-discovery-m3-0",
+    "type": "term",
+    "keywords": [
+      "paged attention",
+      "pagedattention"
+    ],
+    "time": 24366,
+    "turn": 3,
+    "term": "PagedAttention"
+  },
+  {
+    "id": "demo-lumora-discovery-m3-1",
+    "type": "term",
+    "keywords": [
+      "CXL"
+    ],
+    "time": 34486,
+    "turn": 3,
+    "term": "CXL"
+  },
+  {
+    "id": "demo-lumora-discovery-m3-2",
+    "type": "term",
+    "keywords": [
+      "Vantage Fabric"
+    ],
+    "time": 37326,
+    "turn": 3,
+    "term": "Vantage Fabric"
+  },
+  {
+    "id": "demo-lumora-discovery-m5-0",
+    "type": "doc_question",
+    "keywords": [
+      "vllm"
+    ],
+    "time": 49445,
+    "turn": 5,
+    "term": "Does your plugin work with vLLM, or would we have to switch serving stacks?",
+    "expect": "answer"
+  },
+  {
+    "id": "demo-lumora-discovery-m7-0",
+    "type": "doc_question",
+    "keywords": [
+      "mi300",
+      "amd"
+    ],
+    "time": 68265,
+    "turn": 7,
+    "term": "Do you support AMD MI300X GPUs?",
+    "expect": "not_in_docs"
+  }
+]

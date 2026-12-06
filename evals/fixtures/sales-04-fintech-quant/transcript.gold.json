@@ -1,0 +1,74 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Thanks for meeting. How does your team use large models today?",
+    "start": 800,
+    "end": 4273
+  },
+  {
+    "speaker": "prospect",
+    "text": "Research uses them to summarize filings and earnings calls overnight. It all has to stay on our own hardware for compliance.",
+    "start": 4973,
+    "end": 12151
+  },
+  {
+    "speaker": "rep",
+    "text": "What's the main bottleneck in that workflow?",
+    "start": 12851,
+    "end": 14978
+  },
+  {
+    "speaker": "prospect",
+    "text": "The overnight batch barely finishes before the market opens. When it slips, analysts start the day without summaries.",
+    "start": 15228,
+    "end": 22192
+  },
+  {
+    "speaker": "rep",
+    "text": "What would good look like?",
+    "start": 22892,
+    "end": 24032
+  },
+  {
+    "speaker": "prospect",
+    "text": "Batch done by four a.m. with room to double the number of documents next year.",
+    "start": 24732,
+    "end": 28984
+  },
+  {
+    "speaker": "rep",
+    "text": "Have you looked at other ways to get there?",
+    "start": 29234,
+    "end": 31146
+  },
+  {
+    "speaker": "prospect",
+    "text": "We tried CPU offload with open source tools. It worked, but throughput dropped by half.",
+    "start": 31846,
+    "end": 37839
+  },
+  {
+    "speaker": "rep",
+    "text": "Is there budget set aside for this?",
+    "start": 38539,
+    "end": 40359
+  },
+  {
+    "speaker": "prospect",
+    "text": "There's about two hundred thousand in this year's hardware budget, but it's use it or lose it by December.",
+    "start": 40609,
+    "end": 46075
+  },
+  {
+    "speaker": "rep",
+    "text": "Who would sign off?",
+    "start": 46775,
+    "end": 47827
+  },
+  {
+    "speaker": "prospect",
+    "text": "Me for the pilot. Anything production goes to our COO and the compliance team.",
+    "start": 48527,
+    "end": 53220
+  }
+]

@@ -33,6 +33,13 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
   --r-lg: 14px; --r-md: 10px; --r-sm: 6px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Item types in the help panel: each tag has its own color so rows read at a glance */
+  --ask-fg: #1d4f9c;     --ask-bg: #cfdffa;
+  --answer-fg: #1b6a39;  --answer-bg: #d6efdd;
+  --concept-fg: #8a4a00; --concept-bg: #fbe6c8;
+  /* Speakers in the transcript: You plus up to four others */
+  --spk-you: var(--accent-text);
+  --spk-1: #6b46a8; --spk-2: #a63d63; --spk-3: #16767e; --spk-4: #8a5a2b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -52,6 +59,10 @@
     --live: #e0857c;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
     --shadow-pop: 0 2px 6px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.4);
+    --ask-fg: #b3cff7;     --ask-bg: #23437a;
+    --answer-fg: #a3e0b6;  --answer-bg: #18452f;
+    --concept-fg: #f2c784; --concept-bg: #4a3519;
+    --spk-1: #c4a8f0; --spk-2: #f0a3be; --spk-3: #7fd3d9; --spk-4: #e0b98a;
     color-scheme: dark;
   }
 }
@@ -88,8 +99,13 @@ p { margin: 0; }
 @media (hover: hover) and (pointer: fine) { .btn:hover { background: var(--tint); } }
 .btn.primary { background: var(--primary-bg); color: var(--primary-fg); padding: 9px 18px; }
 @media (hover: hover) and (pointer: fine) { .btn.primary:hover { background: var(--primary-bg); opacity: 0.92; } }
-.btn.danger, .btn.stop { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--tint-strong); }
-.btn.stop { margin-left: var(--s2); }
+.btn.danger { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--tint-strong); }
+/* Stop: red text and outline, next to the Transcript title, so it's always in the same place during a call */
+.btn.stop { background: transparent; color: var(--danger); box-shadow: inset 0 0 0 1px currentColor; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .btn.stop:hover { background: var(--tint); } }
+/* Buttons that can't be used during a call grey out in place instead of disappearing */
+.btn:disabled, .btn.disabled { opacity: 0.45; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .btn:disabled:hover, .btn.disabled:hover { background: transparent; } }
 .link { font: 500 var(--text-xs) var(--sans); color: var(--muted); background: none; border: 0; padding: 2px 4px; cursor: pointer; border-radius: 4px; }
 @media (hover: hover) and (pointer: fine) { .link:hover { color: var(--fg); background: var(--tint); } }
 .link:focus-visible { outline: 2px solid var(--glacier); outline-offset: 1px; }
@@ -97,8 +113,8 @@ p { margin: 0; }
 .check input { box-shadow: none; padding: 0; accent-color: var(--primary-bg); }
 .btn.small { padding: 6px 10px; font-size: var(--text-xs); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--glacier); outline-offset: 2px; }
-input, select {
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--glacier); outline-offset: 2px; }
+input, select, textarea {
   font: 400 var(--text-md) var(--sans);
   color: var(--fg);
   background: var(--surface);
@@ -142,6 +158,12 @@ input, select {
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s4); padding: 0 var(--s5) var(--s4); }
 .pane { position: relative; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); min-height: 0; display: flex; flex-direction: column; }
 .pane-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); padding: var(--s4) var(--s5) var(--s2); }
+/* Transcript header: title, Live with elapsed time, Stop on the left; talk time and the audio hint on the right */
+.call-head { align-items: center; flex-wrap: wrap; }
+.call-state { display: flex; align-items: center; gap: var(--s3); }
+.call-info { display: flex; align-items: center; gap: var(--s3); margin-left: auto; }
+.live-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-weight: 500; color: var(--live); font-variant-numeric: tabular-nums; }
+.live-tag[hidden] { display: none; }
 
 /* Transcript: the focal area. Large, left-aligned, no motion. */
 .transcript { flex: 1; overflow-y: auto; padding: var(--s2) var(--s5) var(--s5); display: flex; flex-direction: column; gap: var(--s4); }
@@ -155,78 +177,141 @@ input, select {
 button.who { cursor: pointer; text-decoration: underline dotted transparent; text-underline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { button.who:hover { text-decoration-color: currentColor; } }
 .who.you { color: var(--accent-text); }
+/* Each speaker gets a color on their name and a thin bar beside their words */
+.turn { --spk: var(--spk-1); }
+.turn.spk-0 { --spk: var(--spk-you); } .turn.spk-2 { --spk: var(--spk-2); } .turn.spk-3 { --spk: var(--spk-3); } .turn.spk-4 { --spk: var(--spk-4); }
+.turn .who { color: var(--spk); font-weight: 600; }
+.turn .text { border-left: 3px solid var(--spk); padding-left: var(--s3); }
 .time { font-size: var(--text-xs); color: var(--faint); font-variant-numeric: tabular-nums; }
 .badge { display: inline-block; margin-left: var(--s2); font-size: var(--text-xs); font-weight: 500; color: var(--fg); background: var(--tint); border-radius: var(--r-sm); padding: 1px 6px; vertical-align: 1px; }
 mark { background: var(--tint-strong); color: inherit; border-radius: 3px; padding: 0 2px; }
 .turn .text { font-size: var(--text-lg); line-height: 1.55; max-width: 65ch; text-wrap: pretty; }
 .turn-group.interim .text { color: var(--muted); opacity: 0.85; }
+.you-hint { display: flex; align-items: baseline; gap: var(--s3); margin: 0 var(--s5) var(--s2); padding: var(--s2) var(--s3); background: var(--ask-bg); color: var(--ask-fg); border-radius: var(--r-md); font-size: var(--text-sm); line-height: 1.4; }
+.you-hint[hidden] { display: none; }
+/* Past call on screen: a quiet bar above the transcript says which one, with a way out */
+.past-bar { display: flex; align-items: baseline; gap: var(--s3); margin: 0 var(--s5) var(--s2); padding: var(--s2) var(--s3); background: var(--tint); border-radius: var(--r-md); font-size: var(--text-sm); line-height: 1.4; }
+.past-bar[hidden] { display: none; }
+.past-bar p { margin: 0; flex: 1; min-width: 0; }
+.past-bar span { color: var(--muted); }
+.you-hint p { margin: 0; flex: 1; }
+.you-hint .link { color: var(--ask-fg); flex-shrink: 0; }
+/* While the reminder is up, underline clickable speaker names so they read as buttons */
+.transcript.needs-you button.who { text-decoration: underline dotted currentColor; text-underline-offset: 3px; }
 .jump { position: absolute; left: 50%; bottom: var(--s4); transform: translateX(-50%); background: var(--primary-bg); color: var(--primary-fg); box-shadow: var(--shadow-pop); z-index: 2; }
 .jump:active { transform: translateX(-50%) scale(0.97); }
 
 /* Help column: one highlighted insight at a time */
 .side { overflow-y: auto; }
-.block { display: flex; flex-direction: column; min-height: 0; }
-.block:last-child { flex: 1; }
+/* Each section takes its natural height and the column scrolls; sections never squeeze into each other.
+   Next move stays stuck to the top while the feed scrolls under it. */
+.block { display: flex; flex-direction: column; flex: none; }
+.ask-block { position: sticky; top: 0; z-index: 1; background: var(--surface); border-radius: var(--r-lg) var(--r-lg) 0 0; padding-bottom: var(--s2); box-shadow: 0 1px 0 var(--tint-strong); }
 .block + .block { padding-top: var(--s2); }
-.questions, .concepts { padding: 0 var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
-.concepts { flex: none; }
+.questions { padding: 0 var(--s5) var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
+.ask-block > .fold > summary { padding: var(--s4) var(--s5) var(--s2); }
+.ask-block > .fold > summary .fold-title { font-size: var(--text-lg); }
+/* Ask now sits at the right end of the Next move title row, outside the clickable summary */
+.ask-block > .fold { position: relative; }
+.ask-now { position: absolute; top: var(--s4); right: var(--s5); }
+.ask-now[hidden] { display: none; }
 
 .q { padding: var(--s2) 0; position: relative; }
 .q .qtext { display: block; width: 100%; text-align: left; font: 500 var(--text-md)/1.4 var(--sans); color: var(--fg); background: none; border: 0; padding: 0; cursor: pointer; }
 .q-actions { display: flex; gap: var(--s1); margin-top: var(--s1); margin-left: -4px; }
 @media (hover: hover) and (pointer: fine) {
   .q-actions { position: absolute; right: var(--s2); bottom: var(--s1); margin: 0; background: var(--surface); border-radius: var(--r-sm); box-shadow: var(--shadow); padding: 2px; opacity: 0; transition: opacity 150ms ease; }
-  .questions .q:first-child .q-actions { background: var(--tint-strong); box-shadow: none; }
+  .next-move .q-actions { background: var(--tint-strong); box-shadow: none; }
   .q:hover .q-actions, .q:focus-within .q-actions { opacity: 1; }
 }
 .q.asked .qtext { color: var(--muted); }
 .q .why { font-size: var(--text-sm); color: var(--muted); margin-top: 2px; }
-.questions .q:first-child { background: var(--tint); border-radius: var(--r-md); padding: var(--s3) var(--s4); }
-.questions .q:first-child .qtext { font-size: var(--text-lg); font-weight: 600; }
-.questions .q:not(:first-child) { padding-left: var(--s4); padding-right: var(--s4); }
+/* Next move: the one pinned cell. Holds either [Ask] the best question or [Answer] how to answer theirs. */
+.next-move { padding: 0 var(--s5); }
+.next-move > .q, .next-move > .item { background: var(--tint); border-radius: var(--r-md); padding: var(--s3) var(--s4); gap: var(--s1); }
+.next-move .qtext { font-size: var(--text-lg); font-weight: 600; margin-top: var(--s1); }
+.next-move .item-main { font-size: var(--text-lg); }
+.next-move .ctx { font-size: var(--text-sm); color: var(--muted); min-width: 0; }
+.next-move.streaming .qtext { color: var(--muted); }
+/* Other questions: one line each; the why-now shows on hover */
+.alt-label { margin: var(--s3) var(--s5) 0; font-size: var(--text-xs); color: var(--faint); }
+.questions { padding-top: 0; gap: 0; }
+.questions .q { padding: var(--s2) var(--s4); }
+.questions .q .qtext { font-weight: 400; }
+.questions .q .why { display: none; }
 .questions.streaming .q .qtext { color: var(--muted); }
+
+/* New: a small static dot in the left gutter for a few seconds after an item arrives */
+.is-new::before { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--glacier); left: var(--new-x, -12px); top: var(--new-y, 1.15em); }
+.next-move > .is-new { --new-x: 6px; --new-y: 18px; }
+.questions .is-new { --new-x: 4px; --new-y: 1em; }
+.feed .is-new { --new-y: 19px; }
 .history { padding: 0 var(--s5) var(--s3); font-size: var(--text-sm); color: var(--muted); }
 .history summary { cursor: pointer; width: fit-content; }
 .history .q { opacity: 0.8; padding: var(--s1) 0; }
 .history .q .qtext { font-size: var(--text-sm); font-weight: 400; }
 
-.card { padding: var(--s1) var(--s4); display: flex; flex-direction: column; gap: 2px; }
-.card .term { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); font-weight: 600; font-size: var(--text-md); }
-.card .src { font-size: var(--text-xs); font-weight: 400; color: var(--faint); flex-shrink: 0; }
-.card .term-name { font: 600 var(--text-md)/1.35 var(--sans); color: var(--fg); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
-.card .exp { font-size: var(--text-sm); }
-.card .here { font-size: var(--text-sm); color: var(--muted); }
-.card-actions { display: flex; margin-left: -4px; }
-.card { position: relative; }
+/* Live feed: answers and concepts, newest first, under the pinned Ask next.
+   Ask next owns the tint; feed items are plain, tagged with a small pill, so the eye lands on the question first. */
+.feed-block { margin: var(--s2) var(--s5) 0; }
+.feed-block .pane-head { padding-left: 0; padding-right: 0; }
+.feed-block .history { padding-left: 0; padding-right: 0; }
+.feed { padding: 0 0 var(--s3); display: flex; flex-direction: column; }
+.item { position: relative; display: flex; flex-direction: column; gap: 2px; padding: var(--s3) 0; }
+.item + .item { border-top: 1px solid var(--tint); }
+.item-head { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; }
+.pill { flex-shrink: 0; font: 600 11px/1 var(--sans); letter-spacing: 0.02em; padding: 3px 8px; border-radius: 999px; }
+.q .pill { color: var(--ask-fg); background: var(--ask-bg); }
+.answer .pill { color: var(--answer-fg); background: var(--answer-bg); }
+.concept .pill { color: var(--concept-fg); background: var(--concept-bg); }
+/* Not in docs: outlined and neutral, so it never reads as a confident green Answer */
+.answer.gap .pill { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+.item-title { flex: 1; font: 500 var(--text-sm)/1.35 var(--sans); color: var(--fg); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; min-width: 0; }
+.item-title .full { font-weight: 400; color: var(--muted); }
+.chev { flex-shrink: 0; font-size: var(--text-xs); color: var(--faint); background: none; border: 0; padding: 2px 6px; margin-right: -6px; border-radius: 4px; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .chev:hover { color: var(--fg); background: var(--tint); } }
+.chev:focus-visible { outline: 2px solid var(--glacier); outline-offset: 1px; }
+.answer .item-title { font-weight: 400; color: var(--muted); }
+.item-main { margin: 0; font: 600 var(--text-md)/1.4 var(--sans); color: var(--fg); }
+.item > .here { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--muted); }
+.item-more { display: flex; flex-direction: column; gap: 2px; margin-top: var(--s1); }
+.item-more[hidden] { display: none; }
+.item-more p { margin: 0; font-size: var(--text-sm); }
+.item-foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); margin-top: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .card-actions { position: absolute; right: var(--s2); bottom: var(--s1); margin: 0; background: var(--surface); border-radius: var(--r-sm); box-shadow: var(--shadow); padding: 2px; opacity: 0; transition: opacity 150ms ease; }
-  .concepts .card:first-child .card-actions { background: var(--tint-strong); box-shadow: none; }
-  .card:hover .card-actions, .card:focus-within .card-actions { opacity: 1; }
+  .answer .dismiss { opacity: 0; transition: opacity 150ms ease; }
+  .answer:hover .dismiss, .answer:focus-within .dismiss { opacity: 1; }
 }
-.card.compact { padding-top: var(--s1); padding-bottom: var(--s1); }
-.card.compact .term-name { font-size: var(--text-sm); }
-.concepts .card:first-child { background: var(--tint); border-radius: var(--r-md); padding: var(--s3) var(--s4); margin-bottom: var(--s1); }
-.concepts .card:first-child .term-name { font-size: var(--text-lg); }
-.concepts .card:first-child .exp { font-size: var(--text-md); }
-
+.item .src { font-size: var(--text-xs); color: var(--faint); overflow-wrap: anywhere; }
+.item.compact { padding: var(--s2) 0; opacity: 0.85; }
+.item.compact .item-main { font-size: var(--text-sm); font-weight: 400; }
 
 /* Guide questions checklist */
-.guide-block, .notes-block { padding: 0 var(--s5) var(--s2); }
+.guide-block, .recap-block { padding: 0 var(--s5) var(--s2); }
 .fold summary { cursor: pointer; display: flex; align-items: baseline; gap: var(--s2); padding: var(--s2) 0; list-style: none; }
 .fold summary::-webkit-details-marker { display: none; }
 .fold summary::before { content: "▸"; color: var(--faint); font-size: var(--text-xs); }
 .fold[open] summary::before { content: "▾"; }
 .fold-title { font-weight: 600; font-size: var(--text-md); }
-.notes { display: flex; flex-direction: column; gap: var(--s3); padding-bottom: var(--s2); max-height: 260px; overflow-y: auto; }
-.note-sec h3, .recap h3 { font-size: var(--text-sm); font-weight: 600; margin: 0 0 2px; }
-.note-sec ul { margin: 0; padding-left: 18px; font-size: var(--text-sm); color: var(--fg); gap: 2px; }
-.recap { padding-bottom: var(--s3); }
-.recap-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); margin-bottom: var(--s1); }
-.recap pre { white-space: pre-wrap; font: 400 var(--text-sm)/1.5 var(--sans); color: var(--fg); margin: 0; background: var(--tint); border-radius: var(--r-md); padding: var(--s3); max-height: 260px; overflow-y: auto; }
+.recap-body { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s1) 0 var(--s2); }
+.recap-sec h3 { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em; color: var(--muted); margin: 0 0 2px; }
+/* Editable in place: looks like text until hovered or focused */
+.rc-edit { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--fg); border-radius: var(--r-sm); padding: 2px 6px; margin-left: -6px; outline: none; cursor: text; transition: background-color 150ms ease; }
+ul.rc-edit { padding-left: 24px; }
+.rc-edit.rc-title { font-size: var(--text-md); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .rc-edit:hover { background: var(--tint); } }
+.rc-edit:focus { background: var(--surface); box-shadow: inset 0 0 0 1px var(--glacier); }
+.rc-edit:empty::before { content: attr(data-placeholder); color: var(--faint); }
+ul.rc-edit:empty { padding-left: 6px; }
+.recap-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: var(--s2) 0; }
+/* After the call, Next move stops sticking so the recap gets the room */
+.app.ended .ask-block { position: static; box-shadow: none; }
+.feed-block .fold summary { padding: var(--s3) 0 var(--s2); }
 .guide-list { list-style: none; margin: 0; padding: 0 0 var(--s2); display: flex; flex-direction: column; gap: var(--s2); max-height: 220px; overflow-y: auto; }
 .guide-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--s2); font-size: var(--text-sm); align-items: baseline; }
 .guide-list .mark { color: var(--accent-text); font-weight: 600; }
 .guide-list li.asked .gq { color: var(--faint); }
+.guide-list li.past { grid-template-columns: 18px minmax(0, 1fr) auto; }
 .q.from-guide .why { color: var(--accent-text); }
 
 /* Latency readout: quiet, tabular */
@@ -235,17 +320,22 @@ mark { background: var(--tint-strong); color: inherit; border-radius: 3px; paddi
 .lat-grid b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 2px; }
 .lat-actions { display: flex; gap: var(--s3); align-items: center; }
 
-/* Settings popover */
-.settings { position: relative; }
-.settings-panel { position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: 20; width: 320px; background: var(--surface); border-radius: var(--r-md); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); box-shadow: var(--shadow-pop); font-size: var(--text-sm); transform-origin: top right; }
+/* Header menus (Past calls, Settings): a panel that drops down under its button */
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-panel { position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: 20; width: 320px; background: var(--surface); border-radius: var(--r-md); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); box-shadow: var(--shadow-pop); font-size: var(--text-sm); transform-origin: top right; }
 .settings-panel label { font-weight: 500; margin-top: var(--s1); }
+.calls-panel { width: 360px; max-height: min(70vh, 520px); overflow-y: auto; gap: var(--s1); }
+.calls-panel .muted { margin: 0 0 var(--s1); font-size: var(--text-xs); }
+.calls-panel .call-open { padding: var(--s2); }
 .setup { font-size: var(--text-xs); color: var(--muted); padding-top: var(--s2); display: flex; flex-direction: column; gap: 2px; }
 .setup .bad { color: var(--danger); }
 .setup .good { color: var(--muted); }
 .settings-panel .btn.small { align-self: flex-start; margin-top: var(--s1); padding-left: 0; }
 
 /* Documents drawer */
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--surface); z-index: 30; padding: var(--s5); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); box-shadow: var(--shadow-pop); }
+.drawer { position: fixed; top: var(--panel-top, 0); right: 0; bottom: 0; width: min(460px, 100%); background: var(--surface); z-index: 30; padding: var(--s5); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); box-shadow: var(--shadow-pop); }
 .drawer-head { display: flex; justify-content: space-between; align-items: center; }
 .drawer h2 { font-size: var(--text-xl); }
 .upload-row { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; font-size: var(--text-sm); }
@@ -257,6 +347,27 @@ mark { background: var(--tint-strong); color: inherit; border-radius: 3px; paddi
 .tag.team { color: var(--accent-text); }
 #prepareBtn { align-self: flex-start; }
 .drawer-sub { font-size: var(--text-md); font-weight: 600; margin: var(--s4) 0 0; }
+/* Call setup: "Your company (all calls)" and "This call" */
+.ctx-block { display: flex; flex-direction: column; gap: var(--s2); }
+.ctx-block + .ctx-block { border-top: 1px solid var(--tint); margin-top: var(--s2); }
+.ctx-block .drawer-sub { margin-top: var(--s3); }
+.ctx-block .field-label { margin-top: var(--s1); }
+#callWith, #aboutYou { width: 100%; }
+#aboutYou { resize: vertical; line-height: 1.5; }
+.drawer-sub label { cursor: default; }
+#noContext .link { color: var(--accent-text); font-size: var(--text-sm); padding: 0; margin-left: var(--s1); }
+.past-hint { font-size: var(--text-sm); color: var(--fg); }
+.call-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.call { display: flex; align-items: center; gap: var(--s2); border-top: 1px solid var(--tint); }
+.call:first-child { border-top: 0; }
+.call-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--s3) var(--s2); margin-left: calc(-1 * var(--s2)); background: none; border: 0; border-radius: var(--r-md); text-align: left; cursor: pointer; font: inherit; color: var(--fg); }
+@media (hover: hover) and (pointer: fine) { .call-open:hover { background: var(--tint); } }
+.call-open:focus-visible { outline: 2px solid var(--glacier); outline-offset: 1px; }
+.call-title { font-weight: 500; font-size: var(--text-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call-meta { font-size: var(--text-sm); color: var(--muted); }
+.call.current .call-title::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--glacier); margin-right: var(--s2); vertical-align: middle; }
+.call-del { flex-shrink: 0; }
+.call-del.armed { color: var(--fg); background: var(--tint); }
 .skill-list { display: flex; flex-direction: column; gap: var(--s2); }
 .skill { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--s2); align-items: start; cursor: pointer; font-size: var(--text-sm); }
 .skill input { margin: 3px 0 0; box-shadow: none; padding: 0; accent-color: var(--primary-bg); }
@@ -266,9 +377,10 @@ mark { background: var(--tint-strong); color: inherit; border-radius: 3px; paddi
 .briefs pre { white-space: pre-wrap; font: 400 var(--text-sm)/1.5 var(--sans); color: var(--muted); margin: var(--s1) 0 0; max-width: 65ch; }
 
 @media (max-width: 860px) {
-  .main { grid-template-columns: 1fr; overflow-y: auto; }
+  .main { grid-template-columns: 1fr; grid-auto-rows: auto; align-content: start; overflow-y: auto; }
   .pane { min-height: 360px; }
-  .side { overflow: visible; }
+  .side { overflow: visible; min-height: max-content; }
+  .ask-block { position: static; }
   .controls { margin-left: 0; }
   .topbar, .main, .latency { padding-left: var(--s4); padding-right: var(--s4); }
   .turn { grid-template-columns: 1fr; gap: 2px; }

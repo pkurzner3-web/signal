@@ -1,0 +1,38 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Thanks for joining. To start, how are you serving models in production today?",
+    "start": 800,
+    "end": 5318
+  },
+  {
+    "speaker": "prospect",
+    "text": "We run vLLM on a Kubernetes cluster with A100s. Our p99 latency is fine, but GPU utilization sits around thirty percent.",
+    "start": 6018,
+    "end": 16063
+  },
+  {
+    "speaker": "rep",
+    "text": "What is driving the low utilization?",
+    "start": 16763,
+    "end": 18669
+  },
+  {
+    "speaker": "prospect",
+    "text": "Mostly traffic spikes. We autoscale slowly, so we overprovision to protect time to first token. Finance is asking why our inference spend doubled.",
+    "start": 18919,
+    "end": 28512
+  },
+  {
+    "speaker": "rep",
+    "text": "Have you looked at quantization or batching changes?",
+    "start": 29212,
+    "end": 31879
+  },
+  {
+    "speaker": "prospect",
+    "text": "We tried INT8 on one model, but accuracy dropped on long context. What is your approach to KV cache management?",
+    "start": 32579,
+    "end": 39536
+  }
+]

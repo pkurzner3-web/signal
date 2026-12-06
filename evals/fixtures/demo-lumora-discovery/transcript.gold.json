@@ -1,0 +1,80 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Thanks for making time today, Marcus. To start, how are you serving models in production?",
+    "start": 800,
+    "end": 5691
+  },
+  {
+    "speaker": "prospect",
+    "text": "We run vLLM on our own cluster of H100s. Our biggest customers send really long documents, so the KV cache keeps outgrowing GPU memory, and our p95 latency spikes every time it does.",
+    "start": 6391,
+    "end": 18882
+  },
+  {
+    "speaker": "rep",
+    "text": "That sounds painful. How are you handling it today?",
+    "start": 19582,
+    "end": 22873
+  },
+  {
+    "speaker": "prospect",
+    "text": "Right now we lean on PagedAttention and cap context at thirty-two thousand tokens, which our customers hate. Finance also wants us to stop buying GPUs just for the memory. So we're looking at CXL memory pooling, and we've had one call with Vantage Fabric.",
+    "start": 23123,
+    "end": 38214
+  },
+  {
+    "speaker": "rep",
+    "text": "Got it. What would a pilot need to show for you to move forward?",
+    "start": 38914,
+    "end": 42765
+  },
+  {
+    "speaker": "prospect",
+    "text": "Tokens per second per dollar, and p95 latency that stays inside our SLA. Quick question though. Does your plugin work with vLLM, or would we have to switch serving stacks?",
+    "start": 43465,
+    "end": 54116
+  },
+  {
+    "speaker": "rep",
+    "text": "Yes, it works with vLLM through our plugin, so you keep your serving stack.",
+    "start": 57616,
+    "end": 62467
+  },
+  {
+    "speaker": "prospect",
+    "text": "Good. We're also adding AMD MI300X nodes next quarter. Do you support AMD MI300X GPUs?",
+    "start": 63167,
+    "end": 71138
+  },
+  {
+    "speaker": "rep",
+    "text": "Let me confirm MI300X support with our team and get back to you today.",
+    "start": 74638,
+    "end": 79209
+  },
+  {
+    "speaker": "prospect",
+    "text": "Sounds good. One more thing. Our security team will want to review anything that sits in the rack, and that usually takes a couple of months.",
+    "start": 79459,
+    "end": 87390
+  },
+  {
+    "speaker": "rep",
+    "text": "Understood. Who else needs to sign off besides security?",
+    "start": 88090,
+    "end": 92141
+  },
+  {
+    "speaker": "prospect",
+    "text": "Our VP of infrastructure owns the budget. She'll want a business case in tokens per dollar before our January planning cycle.",
+    "start": 92841,
+    "end": 99991
+  },
+  {
+    "speaker": "rep",
+    "text": "Great. I'll send our security pack and a pilot proposal this week.",
+    "start": 100241,
+    "end": 104341
+  }
+]

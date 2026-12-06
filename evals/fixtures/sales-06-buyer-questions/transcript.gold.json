@@ -1,0 +1,74 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Thanks for joining. I'd love to hear how your inference setup looks today.",
+    "start": 800,
+    "end": 4819
+  },
+  {
+    "speaker": "prospect",
+    "text": "Sure. We serve a seventy billion parameter model on vLLM across about two hundred H100s. Our longest chats run past a hundred thousand tokens, and the KV cache keeps running out of GPU memory.",
+    "start": 5519,
+    "end": 18883
+  },
+  {
+    "speaker": "rep",
+    "text": "That's exactly the problem Lumora Pool is built for. It lets servers in a rack share one big pool of memory.",
+    "start": 19583,
+    "end": 25526
+  },
+  {
+    "speaker": "prospect",
+    "text": "Okay, but we're not rewriting our serving stack. Does it work with vLLM, or do we have to switch frameworks?",
+    "start": 25776,
+    "end": 33087
+  },
+  {
+    "speaker": "rep",
+    "text": "Good question. Let me make sure I give you the right answer on that.",
+    "start": 33787,
+    "end": 37506
+  },
+  {
+    "speaker": "prospect",
+    "text": "The other worry is speed. Pooled memory sounds slower than local memory. How much latency does CXL actually add?",
+    "start": 38206,
+    "end": 45321
+  },
+  {
+    "speaker": "rep",
+    "text": "Understood. Speed matters a lot for a chat product.",
+    "start": 45571,
+    "end": 48597
+  },
+  {
+    "speaker": "prospect",
+    "text": "And we have no budget left this year. Is there a way to try it before we commit to anything?",
+    "start": 49297,
+    "end": 54304
+  },
+  {
+    "speaker": "rep",
+    "text": "There is. What would a successful trial need to show your team?",
+    "start": 55004,
+    "end": 58361
+  },
+  {
+    "speaker": "prospect",
+    "text": "Mostly cost per token and tail latency. One more thing, does it support AMD MI300 servers? Part of our fleet is moving to AMD next year.",
+    "start": 58611,
+    "end": 68308
+  },
+  {
+    "speaker": "rep",
+    "text": "I'll confirm AMD support with our engineers and send it over today.",
+    "start": 69008,
+    "end": 72731
+  },
+  {
+    "speaker": "prospect",
+    "text": "Great. Send that and a pilot proposal, and I'll loop in our VP of infrastructure.",
+    "start": 73431,
+    "end": 78496
+  }
+]

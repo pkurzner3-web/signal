@@ -1,0 +1,63 @@
+[
+  {
+    "id": "sales-06-buyer-questions-m1-0",
+    "type": "pain",
+    "keywords": [
+      "kv cache",
+      "memory",
+      "long context",
+      "context",
+      "tokens"
+    ],
+    "time": 5519,
+    "turn": 1
+  },
+  {
+    "id": "sales-06-buyer-questions-m3-0",
+    "type": "doc_question",
+    "keywords": [
+      "vllm",
+      "plugin",
+      "tensorrt"
+    ],
+    "time": 25776,
+    "turn": 3
+  },
+  {
+    "id": "sales-06-buyer-questions-m5-0",
+    "type": "objection",
+    "keywords": [
+      "latency",
+      "nanosecond",
+      "200",
+      "300",
+      "p95"
+    ],
+    "time": 38206,
+    "turn": 5
+  },
+  {
+    "id": "sales-06-buyer-questions-m7-0",
+    "type": "doc_question",
+    "keywords": [
+      "pilot",
+      "free",
+      "30 days",
+      "evaluation"
+    ],
+    "time": 49297,
+    "turn": 7
+  },
+  {
+    "id": "sales-06-buyer-questions-m11-0",
+    "type": "decision_maker",
+    "keywords": [
+      "vp",
+      "infrastructure",
+      "approve",
+      "decision"
+    ],
+    "time": 73431,
+    "turn": 11
+  }
+]

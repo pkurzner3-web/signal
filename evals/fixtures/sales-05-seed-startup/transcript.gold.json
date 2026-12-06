@@ -1,0 +1,74 @@
+[
+  {
+    "speaker": "rep",
+    "text": "Thanks for hopping on. What are you building?",
+    "start": 800,
+    "end": 3251
+  },
+  {
+    "speaker": "prospect",
+    "text": "Coding agents that keep an entire repository in context, so we're memory hungry by design.",
+    "start": 3951,
+    "end": 9722
+  },
+  {
+    "speaker": "rep",
+    "text": "How are you running that today?",
+    "start": 10422,
+    "end": 11858
+  },
+  {
+    "speaker": "prospect",
+    "text": "Rented GPUs from a neocloud, about thirty-two of them. Our margins are underwater because most of the spend is memory, not compute.",
+    "start": 12108,
+    "end": 20528
+  },
+  {
+    "speaker": "rep",
+    "text": "Is there a specific cost you're trying to hit?",
+    "start": 21228,
+    "end": 23535
+  },
+  {
+    "speaker": "prospect",
+    "text": "We need gross margin above fifty percent before our Series A in about six months.",
+    "start": 24235,
+    "end": 29113
+  },
+  {
+    "speaker": "rep",
+    "text": "What have you tried so far?",
+    "start": 29363,
+    "end": 30840
+  },
+  {
+    "speaker": "prospect",
+    "text": "Mostly software. We use vLLM's paged attention and some prompt caching. It helped, but not enough.",
+    "start": 31540,
+    "end": 38485
+  },
+  {
+    "speaker": "rep",
+    "text": "If a hardware option made sense, what would hold you back?",
+    "start": 39185,
+    "end": 42398
+  },
+  {
+    "speaker": "prospect",
+    "text": "Price, honestly. We can't sign anything that looks like a big annual contract right now.",
+    "start": 42648,
+    "end": 48240
+  },
+  {
+    "speaker": "rep",
+    "text": "Who else would be involved in that decision?",
+    "start": 48940,
+    "end": 51072
+  },
+  {
+    "speaker": "prospect",
+    "text": "Just me and my co-founder. We decide fast.",
+    "start": 51772,
+    "end": 54794
+  }
+]

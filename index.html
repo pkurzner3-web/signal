@@ -27,21 +27,24 @@
     <header class="topbar">
       <div class="brand"><span class="dot" id="liveDot"></span>Signal</div>
       <label for="meetingType" class="sr-only">Call type</label>
-      <select id="meetingType" class="meeting-select" title="Call type"><option>Sales discovery</option></select>
-      <div id="talkBar" class="talk" hidden title="Talk time">
-        <span class="talk-label" id="talkLabel"></span>
-        <span class="talk-track"><span class="talk-you" id="talkYou"></span></span>
-      </div>
+      <select id="meetingType" class="meeting-select" title="Call type"><option>Sales call</option></select>
       <span id="status" class="chip" role="status" hidden></span>
       <div class="controls">
         <button id="startBtn" class="btn primary" type="button">Start live call</button>
         <label class="btn" for="testFile" id="testLabel">Test with audio file</label>
         <input id="testFile" type="file" accept="audio/*,video/*" hidden>
-        <button id="askBtn" class="btn" type="button" title="Get new questions now">Ask now</button>
+        <button id="contextBtn" class="btn" type="button">Your context <span id="contextCount" class="count">0</span></button>
         <button id="docsBtn" class="btn" type="button">Call setup <span id="docCount" class="count">0</span></button>
-        <details class="settings">
+        <details id="callsMenu" class="menu">
+          <summary id="callsBtn" class="btn">Past calls</summary>
+          <div class="menu-panel calls-panel">
+            <p class="muted">Saved in this browser as each call happens. Open one to see the transcript, edit the Recap and copy your CRM notes.</p>
+            <ul id="callList" class="call-list"></ul>
+          </div>
+        </details>
+        <details class="menu settings">
           <summary class="btn">Settings</summary>
-          <div class="settings-panel">
+          <div class="menu-panel settings-panel">
             <label for="contextMode">Context sent to the AI</label>
             <select id="contextMode">
               <option value="hybrid">Hybrid: term map, last 60 s and call notes</option>
@@ -59,19 +62,38 @@
             <button id="logoutBtn" class="btn small" type="button">Lock</button>
           </div>
         </details>
-        <button id="stopBtn" class="btn stop" type="button" hidden>Stop</button>
       </div>
     </header>
 
-    <audio id="testAudio" controls hidden></audio>
-
     <main class="main">
       <section class="pane transcript-pane" aria-label="Transcript">
-        <div class="pane-head"><h2>Transcript</h2><span class="hint" id="sourceHint">Use headphones on live calls</span></div>
+        <div class="pane-head call-head">
+          <div class="call-state">
+            <h2>Transcript</h2>
+            <span id="liveTag" class="live-tag" hidden><span class="dot live" aria-hidden="true"></span>Live <span id="liveClock">0:00</span></span>
+            <button id="stopBtn" class="btn stop" type="button" hidden>Stop</button>
+          </div>
+          <div class="call-info">
+            <div id="talkBar" class="talk" hidden title="Talk time">
+              <span class="talk-label" id="talkLabel"></span>
+              <span class="talk-track"><span class="talk-you" id="talkYou"></span></span>
+            </div>
+            <span class="hint" id="sourceHint">Use headphones on live calls</span>
+          </div>
+        </div>
+        <audio id="testAudio" controls hidden></audio>
+        <div id="pastBar" class="past-bar" hidden>
+          <p><b id="pastTitle"></b> <span id="pastWhen"></span></p>
+          <button id="pastClose" class="link" type="button">Close</button>
+        </div>
+        <div id="youHint" class="you-hint" role="status" hidden>
+          <p><b>Click your name below to mark yourself as You.</b> Signal only knows when you've replied once you do.</p>
+          <button id="youHintClose" class="link" type="button">Got it</button>
+        </div>
         <button id="jumpLive" class="btn jump" type="button" hidden>Jump to live</button>
         <div id="transcript" class="transcript">
           <div class="empty" id="transcriptEmpty">
-            <p><b>1. Pick the call type</b> next to Signal, then open <b>Call setup</b> to add documents and choose skills.</p>
+            <p><b>1. Add what you sell</b> once in <b>Your context</b>, then open <b>Call setup</b> for this call: what it's for and who it's with.</p>
             <p><b>2. Start live call</b>: pick the browser tab with your Zoom, Meet or Teams call and tick <b>Share tab audio</b>. Your mic is labeled You.</p>
             <p>Or <b>Test with audio file</b> to play a recording through Signal, no call needed.</p>
           </div>
@@ -79,31 +101,35 @@
       </section>
 
       <section class="pane side" aria-label="Live help">
-        <div class="block">
-          <div class="pane-head"><h2>Ask next</h2><span class="hint" id="qState"></span></div>
-          <div id="questions" class="questions"><p class="empty-small">Questions appear when the other side stops talking.</p></div>
-          <details class="history" id="qHistoryWrap"><summary>Earlier questions</summary><div id="qHistory"></div></details>
+        <div class="block ask-block">
+          <details id="nextDetails" class="fold" open>
+            <summary><span class="fold-title">Next move</span> <span class="hint" id="qState"></span></summary>
+            <button id="askBtn" class="link ask-now" type="button" title="Get new questions now" hidden>Ask now</button>
+            <div id="nextMove" class="next-move" aria-live="polite"><p class="empty-small">Your next question, or how to answer theirs, appears here when the other side stops talking.</p></div>
+            <p class="alt-label" id="altLabel" hidden>Or ask</p>
+            <div id="questions" class="questions"></div>
+            <details class="history" id="qHistoryWrap" hidden><summary>Earlier questions</summary><div id="qHistory"></div></details>
+          </details>
+        </div>
+        <div class="block feed-block">
+          <details id="feedDetails" class="fold" open>
+            <summary><span class="fold-title">Live feed</span> <span class="hint" id="feedState"></span></summary>
+            <div id="feed" class="feed" aria-live="polite"><p class="empty-small">Answers to their questions and quick definitions show up here, newest first.</p></div>
+            <details class="history" id="feedHistoryWrap" hidden><summary>Earlier <span id="feedHistoryCount" class="count"></span></summary><div id="feedHistory"></div></details>
+          </details>
         </div>
         <div class="block guide-block" id="guideBlock" hidden>
           <details id="guideDetails" class="fold">
-            <summary><span class="fold-title">Guide questions</span> <span class="hint" id="guideCount"></span></summary>
+            <summary><span class="fold-title">Questions to ask</span> <span class="hint" id="guideCount"></span></summary>
             <ul id="guideList" class="guide-list"></ul>
           </details>
         </div>
-        <div class="block notes-block">
-          <details id="notesDetails" class="fold">
-            <summary><span class="fold-title">Call notes</span> <span class="hint" id="notesHint">Updates as the call goes</span></summary>
-            <div id="notes" class="notes"><p class="empty-small">Pain points, people, tools and next steps appear here during the call.</p></div>
-            <div id="recapWrap" class="recap" hidden>
-              <div class="recap-head"><h3>Recap</h3><button id="copyRecap" class="btn small" type="button">Copy as CRM notes</button></div>
-              <pre id="recap"></pre>
-            </div>
+        <div class="block recap-block">
+          <details id="recapDetails" class="fold">
+            <summary><span class="fold-title">Recap</span> <span class="hint" id="recapHint">Fills in as the call goes</span></summary>
+            <div id="recapBody" class="recap-body"></div>
+            <div class="recap-actions"><span class="hint">Click any line to edit it.</span><button id="copyRecap" class="btn small" type="button">Copy as CRM notes</button></div>
           </details>
-        </div>
-        <div class="block concepts-block">
-          <div class="pane-head"><h2>Concepts to know</h2></div>
-          <div id="concepts" class="concepts"><p class="empty-small">Technical terms are explained here as they come up.</p></div>
-          <details class="history" id="conceptHistoryWrap" hidden><summary>Earlier concepts <span id="conceptHistoryCount" class="count"></span></summary><div id="conceptHistory"></div></details>
         </div>
       </section>
     </main>
@@ -126,24 +152,59 @@
     </div>
     <p class="muted" id="setupIntro"></p>
 
-    <h3 class="drawer-sub">Skills</h3>
-    <div id="skillList" class="skill-list"></div>
+    <section class="ctx-block" aria-labelledby="purposeLabel">
+      <h3 class="drawer-sub" id="purposeLabel">What's this call for?</h3>
+      <div id="purposeList" class="skill-list" role="radiogroup" aria-labelledby="purposeLabel"></div>
+    </section>
 
-    <h3 class="drawer-sub">Documents</h3>
-    <p class="muted" id="docHelp"></p>
-    <div class="upload-row">
-      <label for="docTag">Tag</label>
-      <select id="docTag"></select>
-      <label class="btn" for="docFiles">Add files</label>
-      <input id="docFiles" type="file" multiple accept=".pdf,.txt,.md,.csv,text/plain,application/pdf" hidden>
-    </div>
-    <ul id="docList" class="doc-list"></ul>
+    <section class="ctx-block">
+      <h3 class="drawer-sub"><label for="callWith" id="callWithLabel">Who's this call with?</label></h3>
+      <input id="callWith" class="text-input" type="text" autocomplete="off" spellcheck="false">
+      <p id="pastHint" class="past-hint" hidden></p>
+    </section>
+
+    <section class="ctx-block" aria-labelledby="thisTitle">
+      <h3 class="drawer-sub" id="thisTitle">What you know about them</h3>
+      <p class="muted" id="thisHelp"></p>
+      <div class="upload-row">
+        <label class="btn" for="thisFiles" id="thisAdd">Add files</label>
+        <input id="thisFiles" type="file" multiple accept=".pdf,.txt,.md,.csv,text/plain,application/pdf" hidden>
+      </div>
+      <ul id="thisList" class="doc-list"></ul>
+    </section>
+
+    <p id="noContext" class="past-hint" hidden>Add what you sell in Your context so Signal can answer the buyer's questions. <button id="openContext" class="link" type="button">Open Your context</button></p>
     <button id="prepareBtn" class="btn primary" type="button">Prepare for the call</button>
     <p id="prepareMsg" class="muted"></p>
     <details class="briefs"><summary id="otherBriefLabel">Brief</summary><pre id="otherBrief"></pre></details>
     <details class="briefs"><summary id="ourBriefLabel">Brief</summary><pre id="ourBrief"></pre></details>
-    <details class="briefs"><summary>Guide questions (<span id="checklistCount">0</span>)</summary><pre id="checklistText"></pre></details>
+    <details class="briefs"><summary>Questions to ask (<span id="checklistCount">0</span>)</summary><pre id="checklistText"></pre></details>
     <details class="briefs"><summary>Term map (<span id="termCount">0</span>)</summary><pre id="termList"></pre></details>
+  </aside>
+
+  <!-- Your context drawer: used on every call -->
+  <aside id="contextDrawer" class="drawer" hidden aria-label="Your context">
+    <div class="drawer-head">
+      <h2>Your context</h2>
+      <button id="closeContext" class="btn small" type="button">Close</button>
+    </div>
+    <p class="muted">Used on every call. Saved in this browser.</p>
+
+    <section class="ctx-block" aria-labelledby="oursTitle">
+      <h3 class="drawer-sub" id="oursTitle">Your product and company</h3>
+      <p class="muted" id="oursHelp"></p>
+      <div class="upload-row">
+        <label class="btn" for="oursFiles" id="oursAdd">Add files</label>
+        <input id="oursFiles" type="file" multiple accept=".pdf,.txt,.md,.csv,text/plain,application/pdf" hidden>
+      </div>
+      <ul id="oursList" class="doc-list"></ul>
+    </section>
+
+    <section class="ctx-block">
+      <h3 class="drawer-sub"><label for="aboutYou">About you</label></h3>
+      <textarea id="aboutYou" class="text-input" rows="4" maxlength="1000"></textarea>
+      <p class="muted">Signal uses this to shape suggested questions and briefs. It never uses it to answer the buyer.</p>
+    </section>
   </aside>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>

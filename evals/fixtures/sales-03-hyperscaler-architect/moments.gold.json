@@ -1,0 +1,62 @@
+[
+  {
+    "id": "sales-03-hyperscaler-architect-m3-0",
+    "type": "pain",
+    "keywords": [
+      "kv cache",
+      "stranded",
+      "idle",
+      "dram",
+      "context"
+    ],
+    "time": 14929,
+    "turn": 3
+  },
+  {
+    "id": "sales-03-hyperscaler-architect-m5-0",
+    "type": "timeline",
+    "keywords": [
+      "eighteen months",
+      "months",
+      "timeline"
+    ],
+    "time": 28849,
+    "turn": 5
+  },
+  {
+    "id": "sales-03-hyperscaler-architect-m5-1",
+    "type": "competitor",
+    "keywords": [
+      "internally",
+      "prototyping",
+      "in-house",
+      "build"
+    ],
+    "time": 28849,
+    "turn": 5
+  },
+  {
+    "id": "sales-03-hyperscaler-architect-m7-0",
+    "type": "objection",
+    "keywords": [
+      "p99",
+      "tail latency",
+      "latency",
+      "proof"
+    ],
+    "time": 41402,
+    "turn": 7
+  },
+  {
+    "id": "sales-03-hyperscaler-architect-m9-0",
+    "type": "decision_maker",
+    "keywords": [
+      "vp",
+      "owns",
+      "decision",
+      "recommendation"
+    ],
+    "time": 51729,
+    "turn": 9
+  }
+]

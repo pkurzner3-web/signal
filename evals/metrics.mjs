@@ -1,4 +1,5 @@
 // Turns an exported Signal session plus gold files into metrics.
+import { readFileSync } from 'node:fs';
 import { loadLogic } from '../tests/load-logic.mjs';
 const L = loadLogic();
 
@@ -53,7 +54,9 @@ export function momentCoverage(session, moments, windowMs = 15000, offsetMs = 0)
   if (!moments || !moments.length) return { coverage: null, medianSeconds: null, detail: [] };
   const shown = []
     .concat((session.questionsShown || []).map((q) => ({ at: q.at, text: [q.q, q.why].join(' ') })))
-    .concat((session.cards || []).map((c) => ({ at: c.at, text: [c.term, c.what, c.here].join(' ') })));
+    .concat((session.cards || []).map((c) => ({ at: c.at, text: [c.term, c.what, c.here].join(' ') })))
+    .concat((session.docAnswers || []).map((a) => ({ at: a.at, text: [a.question, a.answer].join(' ') })))
+    .concat((session.notInDocs || []).map((a) => ({ at: a.at, text: [a.question, a.say].join(' ') })));
   const detail = moments.map((m) => {
     const t0 = m.time - offsetMs; // app times count from when streaming began, offsetMs into the file
     const hit = shown
@@ -64,6 +67,42 @@ export function momentCoverage(session, moments, windowMs = 15000, offsetMs = 0)
   });
   const covered = detail.filter((d) => d.covered);
   return { coverage: round(covered.length / detail.length), medianSeconds: median(covered.map((d) => d.seconds)), detail };
+}
+
+// Term cards: for each technical term in the script ("term" moments, timed to when the word is spoken),
+// did a concept card for it appear, and how many seconds after the word?
+const simple = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\bii\b/g, '2').trim(); // "Type II" = "Type 2"
+function cardMatches(card, term) {
+  const t = simple(term);
+  return [card.term, card.full, card.short].map(simple).filter(Boolean).some((c) => c === t || c.includes(t) || (c.length > 2 && t.includes(c)));
+}
+export function termCards(session, moments, offsetMs = 0, windowMs = 30000) {
+  const terms = (moments || []).filter((m) => m.type === 'term');
+  if (!terms.length) return { found: null, medianSeconds: null, detail: [] };
+  const cards = session.cards || [];
+  const detail = terms.map((m) => {
+    const t0 = m.time - offsetMs;
+    const hit = cards.filter((c) => cardMatches(c, m.term) && c.at >= t0 - 1000 && c.at <= t0 + windowMs).sort((a, b) => a.at - b.at)[0];
+    return { term: m.term, found: Boolean(hit), seconds: hit ? round(Math.max(0, hit.at - t0) / 1000, 1) : null };
+  });
+  const found = detail.filter((d) => d.found);
+  return { found: round(found.length / detail.length), medianSeconds: median(found.map((d) => d.seconds)), detail };
+}
+
+// Buyer's question to the rep ("doc_question" moments): did Signal answer from the docs, show Not in docs, or nothing?
+// meta.expect.doc_question says which is right for the fixture's documents; a moment's own "expect" overrides it.
+export function docQuestion(session, moments, offsetMs = 0, expect = null, windowMs = 30000) {
+  const qs = (moments || []).filter((m) => m.type === 'doc_question');
+  if (!qs.length) return null;
+  const detail = qs.map((m) => {
+    const t0 = m.time - offsetMs;
+    const within = (a) => a.at >= t0 - 1000 && a.at <= t0 + windowMs;
+    const ans = (session.docAnswers || []).filter(within).sort((a, b) => a.at - b.at)[0];
+    const gap = (session.notInDocs || []).filter(within).sort((a, b) => a.at - b.at)[0];
+    const first = [ans && { kind: 'answer', at: ans.at }, gap && { kind: 'not_in_docs', at: gap.at }].filter(Boolean).sort((a, b) => a.at - b.at)[0];
+    return { question: m.term, outcome: first ? first.kind : 'none', seconds: first ? round(Math.max(0, first.at - t0) / 1000, 1) : null, right: (m.expect || expect) ? (first ? first.kind : 'none') === (m.expect || expect) : null };
+  });
+  return detail;
 }
 
 export function churnPerMinute(session) {
@@ -93,8 +132,44 @@ export function reliability(session) {
   };
 }
 
-export function computeMetrics(session, gold, moments, offsetMs) {
-  const cov = momentCoverage(session, moments, 15000, offsetMs != null ? offsetMs : (session.meta && session.meta.audioOffsetMs) || 0);
+// Quality over quantity, measured without a judge:
+// repeats (a question shown again later), echoes (the other side's own question handed back),
+// cards for basics the rep already knows, cards dropped for arriving late, and items per minute.
+const BASICS = (() => {
+  try {
+    const types = JSON.parse(readFileSync(new URL('../skills/index.json', import.meta.url), 'utf8')).meetingTypes;
+    return Object.fromEntries(types.map((t) => [t.id, (t.basics || []).map(normTerm)]));
+  } catch { return {}; }
+})();
+function normTerm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+const questionsIn = (text) => (String(text || '').match(/[^.?!]+\?/g) || []).map((x) => x.trim()).filter((x) => L.tokens(x).length >= 4);
+
+export function quality(session) {
+  const shown = session.questionsShown || [];
+  const repeats = shown.filter((x, i) => shown.slice(0, i).some((p) => L.similarity(p.q, x.q) > 0.7)).length;
+  const theirs = (session.transcript || []).filter((r) => r.speaker !== 'You' && r.t != null)
+    .flatMap((r) => questionsIn(r.text).map((q) => ({ q, t: r.t })));
+  const echoes = shown.filter((x) => theirs.some((h) => h.t <= x.at && L.similarity(h.q, x.q) > 0.7)).length;
+  const basics = BASICS[(session.meta && session.meta.callType) || 'sales'] || [];
+  const cards = session.cards || [];
+  const basicCards = cards.filter((c) => basics.includes(normTerm(c.term))).length;
+  const minutes = ((session.meta && session.meta.durationMs) || 0) / 60000;
+  const answers = (session.docAnswers || []).length + (session.notInDocs || []).length;
+  return {
+    q_repeat_rate: shown.length ? round(repeats / shown.length) : null,
+    q_echo_rate: shown.length ? round(echoes / shown.length) : null,
+    basic_cards: basicCards,
+    late_cards_dropped: session.lateCards == null ? null : session.lateCards,
+    items_per_min: minutes > 0 ? round((shown.length + cards.length + answers) / minutes, 2) : null,
+  };
+}
+
+export function computeMetrics(session, gold, moments, offsetMs, expect) {
+  const off = offsetMs != null ? offsetMs : (session.meta && session.meta.audioOffsetMs) || 0;
+  const cov = momentCoverage(session, moments, 15000, off);
+  const tc = termCards(session, moments, off);
+  const dq = docQuestion(session, moments, off, expect && expect.doc_question);
+  const dqRight = dq && dq.filter((d) => d.right != null);
   return Object.assign(
     {
       final_wer: finalWer(session, gold),
@@ -105,10 +180,15 @@ export function computeMetrics(session, gold, moments, offsetMs) {
       churn_per_min: churnPerMinute(session),
       questions_shown: (session.questionsShown || []).length,
       cards_shown: (session.cards || []).length,
+      term_cards_found: tc.found,
+      term_card_median_s: tc.medianSeconds,
+      doc_question_right: dqRight && dqRight.length ? round(dqRight.filter((d) => d.right).length / dqRight.length) : null,
+      doc_question_s: dq ? median(dq.map((d) => d.seconds).filter((x) => x != null)) : null,
     },
+    quality(session),
     latency(session),
     reliability(session),
-    { _moments: cov.detail },
+    { _moments: cov.detail, _terms: tc.detail, _doc_question: dq },
   );
 }
 

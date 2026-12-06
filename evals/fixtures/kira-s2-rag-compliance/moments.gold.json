@@ -1,0 +1,84 @@
+[
+  {
+    "id": "kira-s2-rag-compliance-m0-0",
+    "type": "term",
+    "keywords": [
+      "retrieval-augmented generation"
+    ],
+    "time": 2681,
+    "turn": 0,
+    "term": "retrieval-augmented generation"
+  },
+  {
+    "id": "kira-s2-rag-compliance-m1-0",
+    "type": "term",
+    "keywords": [
+      "Pinecone"
+    ],
+    "time": 6316,
+    "turn": 1,
+    "term": "Pinecone"
+  },
+  {
+    "id": "kira-s2-rag-compliance-m3-0",
+    "type": "term",
+    "keywords": [
+      "VPC"
+    ],
+    "time": 15688,
+    "turn": 3,
+    "term": "VPC"
+  },
+  {
+    "id": "kira-s2-rag-compliance-m3-1",
+    "type": "term",
+    "keywords": [
+      "SOC 2 Type II"
+    ],
+    "time": 16780,
+    "turn": 3,
+    "term": "SOC 2 Type II"
+  },
+  {
+    "id": "kira-s2-rag-compliance-m5-0",
+    "type": "term",
+    "keywords": [
+      "LLM-as-a-judge"
+    ],
+    "time": 27194,
+    "turn": 5,
+    "term": "LLM-as-a-judge"
+  },
+  {
+    "id": "kira-s2-rag-compliance-m5-1",
+    "type": "term",
+    "keywords": [
+      "PII"
+    ],
+    "time": 31421,
+    "turn": 5,
+    "term": "PII"
+  },
+  {
+    "id": "kira-s2-rag-compliance-m5-2",
+    "type": "term",
+    "keywords": [
+      "embeddings"
+    ],
+    "time": 32807,
+    "turn": 5,
+    "term": "embeddings"
+  },
+  {
+    "id": "kira-s2-rag-compliance-m5-3",
+    "type": "doc_question",
+    "keywords": [
+      "pii",
+      "redaction",
+      "embeddings"
+    ],
+    "time": 30232,
+    "turn": 5,
+    "term": "How do you handle PII redaction before embeddings?"
+  }
+]

@@ -15,6 +15,7 @@ export async function POST(request) {
       skill: clip(b.skill, 5000),
       other_label: clip(b.otherLabel || 'Other side', 40),
       other_brief: clip(b.otherBrief, 3000),
+      about: clip(b.about, 1000) || '(not given)',
     };
 
     if (b.mode === 'concepts') {
@@ -30,6 +31,8 @@ export async function POST(request) {
         .slice(0, 2)
         .map((c) => ({
           term: str(c.term, 60),
+          full: str(c.full, 80),
+          short: str(c.short, 100),
           what: str(c.what || c.explanation, 240),
           here: str(c.here, 240),
           quote: str(c.quote, 200),
@@ -48,6 +51,29 @@ export async function POST(request) {
         guide: list(b.guide).length ? list(b.guide).slice(0, 25).map((q) => '- ' + clip(q, 240)).join('\n') : '(none)',
       });
       return await geminiStream({ tier: b.quality === 'smart' ? 'smart' : 'fast', prompt, maxTokens: 500, temperature: 0.4, signal: request.signal, prefer });
+    }
+
+    if (b.mode === 'answer') {
+      // Answers the other side's question from document passages the browser picked. No source, no card.
+      const excerpts = list(b.excerpts).slice(0, 10).map((x) => ({ name: str(x && x.name, 120), tag: str(x && x.tag, 40), text: clip(x && x.text, 1500) }));
+      if (!excerpts.length || !b.question) return json({ answerable: false });
+      const prompt = fill(await loadPrompt('answer'), {
+        ...common,
+        question: clip(b.question, 500),
+        recent: clip(b.recent, 2000),
+        excerpts: excerpts.map((x) => `[${x.tag || 'Document'}] ${x.name}\n${x.text}`).join('\n\n---\n\n'),
+      });
+      const { model, fallback, data } = await geminiJson({ tier: 'fast', prompt, maxTokens: 300, temperature: 0, prefer });
+      const names = excerpts.map((x) => x.name);
+      const source = names.find((n) => n === str(data.source, 120)) || names.find((n) => n.toLowerCase() === String(data.source || '').trim().toLowerCase());
+      const answer = str(data.answer, 200).trim();
+      if (!data.answerable || !answer || !source) {
+        // A question for the user that the documents don't cover: a line to hold the point, never a guess.
+        const say = str(data.say, 160).trim();
+        if (data.reason === 'not_in_docs' && say) return json({ model, fallback, answerable: false, notInDocs: true, say, followUp: str(data.follow_up, 100).trim() });
+        return json({ model, fallback, answerable: false });
+      }
+      return json({ model, fallback, answerable: true, answer, source, support: str(data.support, 200) });
     }
 
     if (b.mode === 'coverage') {
@@ -84,15 +110,25 @@ export async function POST(request) {
     }
 
     if (b.mode === 'recap') {
+      // Structured, so each section can be edited on its own in the app.
       const cats = list(b.categories).slice(0, 8).map((c) => str(c, 40));
+      const lines = (v) => (list(v).length ? list(v).slice(0, 20).map((q) => '- ' + clip(q, 240)).join('\n') : '(none)');
       const prompt = fill(await loadPrompt('recap'), {
         ...common,
-        note_headings: cats.join(', '),
+        note_keys: cats.map((c) => JSON.stringify(c) + ': []').join(', '),
+        their_questions: lines(b.theirQuestions),
+        doc_answered: lines(b.docAnswered),
+        not_in_docs: lines(b.notInDocs),
+        call_with: str(b.callWith, 120) || '(not given)',
+        summary: clip(b.summary, 1500),
         notes: clip(JSON.stringify(b.notes || {}), 4000),
         transcript: clip(b.transcript, 40000),
       });
-      const { model, fallback, text } = await geminiText({ tier: 'smart', prompt, maxTokens: 700, temperature: 0.2, prefer });
-      return json({ model, fallback, recap: text.trim() });
+      const { model, fallback, data } = await geminiJson({ tier: 'smart', prompt, maxTokens: 1200, temperature: 0.2, prefer });
+      const notes = {};
+      cats.forEach((c) => { notes[c] = list(data.notes && data.notes[c]).map((x) => str(x, 160)).filter(Boolean).slice(0, 10); });
+      const openQuestions = list(data.open_questions).map((x) => str(x, 160)).filter(Boolean).slice(0, 10);
+      return json({ model, fallback, title: str(data.title, 80).trim(), summary: str(data.summary, 1200), notes, openQuestions });
     }
 
     return json({ error: 'Unknown mode.' }, 400);

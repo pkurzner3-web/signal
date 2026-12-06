@@ -65,3 +65,62 @@ test('percentile and clock helpers', () => {
   assert.equal(L.percentile([100, 200, 300, 400], 95), 400);
   assert.equal(L.formatClock(75000), '1:15');
 });
+
+test('jargonCandidates spots acronyms and model names in raw live text', () => {
+  assert.deepEqual([...L.jargonCandidates('We run vLLM on A100s and our p99 TTFT is bad.')], ['vLLM', 'A100s', 'p99', 'TTFT']);
+  assert.deepEqual([...L.jargonCandidates("Is it SOC2 Type II? We need a VPC's deploy, VPC again.")], ['SOC2', 'VPC'], 'roman numerals, possessives and repeats skipped');
+  assert.deepEqual([...L.jargonCandidates('I think OK, the CEO said Q3, about 400 GPUs and 10x cost at 2,000 ms.')], [], 'everyday words and numbers with units skipped');
+  assert.deepEqual([...L.jargonCandidates('we put it in pinecone')], [], 'lowercase names are left to the turn-end check');
+  assert.deepEqual([...L.jargonCandidates('We tried Int8 on1 model in fp16')], ['Int8', 'fp16'], 'a half-heard "on one" is not jargon');
+});
+
+test('findQuestion picks the last real question and skips statements', () => {
+  assert.equal(L.findQuestion('We run vLLM today. Does your appliance work with vLLM?'), 'Does your appliance work with vLLM?');
+  assert.equal(L.findQuestion('We run about four hundred H100s. Latency spikes on long context.'), '');
+  assert.equal(L.findQuestion('Is CXL 3.0 supported, or only 2.0?'), 'Is CXL 3.0 supported, or only 2.0?', 'a dot in a number does not split the question');
+  assert.equal(L.findQuestion('Right?'), '', 'too short to be a real question');
+  assert.equal(L.findQuestion('so we looked at pooling last year'), '', 'unpunctuated text needs a question opener');
+  assert.equal(L.findQuestion('How much latency does pooling add'), 'How much latency does pooling add');
+});
+
+test('chunkDocs and rankChunks find the passage that answers a question', () => {
+  const docs = [
+    { name: 'one-pager.md', tag: 'team', text: '# Product\n\nLumora Pool shares memory over CXL.\n\n- Works with vLLM and TensorRT-LLM KV-cache offload\n- Adds roughly 200 to 300 nanoseconds of latency\n\nPricing: annual subscription per rack.' },
+    { name: 'battlecard.md', tag: 'team', text: 'Vantage Fabric is software-only memory tiering over RDMA.' },
+  ];
+  const chunks = L.chunkDocs(docs, 60);
+  assert.ok(chunks.length >= 3, 'splits into passages');
+  assert.ok(chunks.every((c) => c.name && c.text), 'every passage keeps its file name');
+  const top = L.rankChunks(chunks, 'Does it work with vLLM?', 2);
+  assert.match(top[0].text, /vLLM/);
+  assert.equal(top[0].name, 'one-pager.md');
+  assert.match(L.rankChunks(chunks, 'How does it compare to Vantage Fabric?', 1)[0].name, /battlecard/);
+  assert.equal(L.rankChunks(chunks, 'How are you doing today?', 3).length, 0, 'small talk matches nothing');
+});
+
+test('parseQuestions strips brackets the model puts around a question', () => {
+  const out = L.parseQuestions('1. [What would a successful pilot need to show?] :: They asked about trials :: "try it before we commit" :: 4\n2. [guide] Who approves new vendors? :: Not covered :: "loop in our VP" :: 3');
+  assert.equal(out[0].q, 'What would a successful pilot need to show?');
+  assert.equal(out[1].q, 'Who approves new vendors?');
+  assert.equal(out[1].guide, true);
+});
+
+test('freshQuestions drops repeats and the other side\'s own question', () => {
+  const cands = [
+    { q: 'What metrics do you track for inference performance, like latency?', score: 5 },
+    { q: 'How do you handle PI redaction before embeddings?', score: 4 },
+    { q: 'Who else reviews your infrastructure spend?', score: 4 },
+  ];
+  const seen = ['What metrics do you track for inference performance, like latency or tokens per dollar?'];
+  const theirs = ['How do you handle PII redaction before embeddings?'];
+  assert.deepEqual([...L.freshQuestions(cands, seen, theirs).map((x) => x.q)], ['Who else reviews your infrastructure spend?']);
+  assert.equal(L.freshQuestions(cands, [], []).length, 3, 'nothing seen, nothing dropped');
+});
+
+test('chooseQuestions shows weak backups only when they clear minScore', () => {
+  const now = 100000;
+  const cands = [{ q: 'Who signs off on budget?', score: 5 }, { q: 'What tools do you use?', score: 3 }, { q: 'How do you measure success?', score: 4 }];
+  assert.deepEqual([...L.chooseQuestions([], cands, now, { minScore: 4 }).list.map((x) => x.q)], ['Who signs off on budget?', 'How do you measure success?']);
+  const weak = L.chooseQuestions([], [{ q: 'What tools do you use?', score: 2 }], now, { minScore: 4 }).list;
+  assert.equal(weak.length, 1, 'the top question always shows, even if weak');
+});

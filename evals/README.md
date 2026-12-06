@@ -11,11 +11,30 @@ Repeatable tests that play scripted calls through the real app and score the res
 | `speaker_accuracy` | Share of turns attributed to the right speaker | Higher |
 | `moment_coverage` | Share of key moments (pain, budget, timeline, decision maker, objection, competitor) followed by a relevant question or card within 15 s | Higher |
 | `time_to_card_median_s` | Seconds from a key moment to that question or card | Lower |
+| `term_cards_found`, `term_card_median_s` | For fixtures with `"term"` moments (Kira's scripts): share of the script's technical terms that got a concept card within 30 s, and seconds from the word being spoken to its card | Higher, lower |
+| `doc_question_right`, `doc_question_s` | For fixtures with a `"doc_question"` moment: did Signal reply the way `meta.json` `expect.doc_question` says (`answer` from the docs, or `not_in_docs`), and how fast | Higher, lower |
 | `churn_per_min` | How often the top question changed | Lower |
+| `q_repeat_rate` | Share of shown questions that repeat one shown earlier in the call | Lower |
+| `q_echo_rate` | Share of shown questions that hand the other side's own question back to them | Lower |
+| `basic_cards` | Concept cards for terms on the call type's basics list (`skills/index.json`), which the rep already knows | Lower |
+| `late_cards_dropped` | AI concept cards dropped because they'd have shown more than 10 s after the term was said | Lower |
+| `items_per_min` | Questions, cards and answers shown per minute. Lower with the same coverage means less to read for the same help | Lower |
 | `question_quality_mean`, `question_quality_pct4` | Judge score 1 to 5 (grounded, non-presumptive, not redundant, advances discovery) and share scoring 4 or more | Higher |
 | `card_precision` | Share of concept cards the judge says were worth showing | Higher |
 | `*_p50_ms`, `*_p95_ms` | Latency per stage: words on screen, final text, cards, questions start and done | Lower |
 | `error_rate`, `rate_limited`, `backup_model` | Reliability counters | Lower |
+
+## Before and after scorecard
+
+`scorecard.json` logs every measurement we take (automated runs, Kira's hand-scored runs in `manual/`, and spot checks), each with its source. `npm run scorecard` averages them per KPI, before vs after, and writes `SCORECARD.md`, a table you can paste into the brief. Add new numbers to `scorecard.json` as you measure them.
+
+Fixtures `kira-s1-inference-cost` and `kira-s2-rag-compliance` are Kira's two Run A scripts, word for word, voiced by the Mac (so the audio is not her recording). They let the old and new builds be compared automatically; `manual/RUN-B-CHECKLIST.md` is the hand-scored version for Kira.
+
+To score an older build, check it out in a separate folder (`git worktree add ../signal-v1 e5d224e`), copy in `scripts/dev-server.mjs`, link `.env.local`, start it with `PORT=3100 node scripts/dev-server.mjs` and run `npm run eval -- --url=http://localhost:3100`. The runner handles both the old single upload box and the new two-part Call setup.
+
+## Buyer-question test
+
+`npm run eval:answers` sends the 22 buyer lines in `answers/questions.json` through the same steps the app uses (find the question, pick passages from the two Lumora sample docs, ask the AI) and checks each against what should happen: an answer from the docs, **Not in docs**, or nothing (small talk, a check-in, a statement). It prints accuracy, made-up answers and timing, and saves `results/answers-*.json`. Needs `SIGNAL_PASSCODE`; points at `http://localhost:3000` unless you pass `--url=`.
 
 ## One-time setup (on a Mac)
 
