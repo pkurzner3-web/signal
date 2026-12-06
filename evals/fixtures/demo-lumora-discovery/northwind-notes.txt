@@ -1,0 +1,3 @@
+Marcus Lee, head of ML infrastructure at Northwind AI.
+Northwind AI is a Series B startup that serves long-document AI models to enterprise customers.
+Inbound lead: Marcus downloaded the Lumora CXL memory one-pager last week.

@@ -1873,7 +1873,9 @@
   function pastWith(name) {
     const k = withKey(name);
     if (k.length < 2) return [];
-    return callIndex().filter((c) => c.id !== S.callId && withKey(c.with) === k).slice(0, 3);
+    // A call still running isn't past yet; once it ends it counts, so Prepare for the next call finds it straight away.
+    const live = S.running ? S.callId : null;
+    return callIndex().filter((c) => c.id !== live && withKey(c.with) === k).slice(0, 3);
   }
   // Their recaps as plain text, for Prepare.
   function pastNotes(list) {

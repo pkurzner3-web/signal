@@ -1,5 +1,9 @@
 # Changelog
 
+## Dec 6, 2026: past calls found right after a call
+- **Fix:** typing the same account into Call setup right after a call ended found no past call until you clicked Close, because the call whose recap was still on screen was skipped as the current call. Now only a call that is still running is skipped. (`app.js` pastWith)
+- **Demo fixture** `evals/fixtures/demo-lumora-discovery`: a 1:45 discovery call with Gemini voices for the Loom walkthrough, plus `northwind-notes.txt` for What you know about them. Tested end to end: cards, the vLLM answer with its source, Not in docs for MI300X, the recap, and Prepare again for the same account opening with last call's open items
+
 ## Dec 6, 2026: quality over quantity for questions and concept cards
 Why: the second rater found that a third of follow-up questions repeated an earlier one, asked what the buyer had just said, or handed the buyer's own question back, and 3 of 10 concept cards explained basics.
 - **No repeats or echoes.** A suggested question that matches one already shown, asked or dismissed, or the buyer's own recent question, is dropped before it reaches the screen. This is a check in code, not only a prompt rule. A question re-suggested while it's still on screen keeps its place and pin, and is no longer logged as shown twice (that logging made some earlier "repeats", including some the second rater counted, look worse than what the rep saw). (`logic.js` freshQuestions, `app.js` runQuestions)
