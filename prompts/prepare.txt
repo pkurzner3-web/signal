@@ -39,7 +39,7 @@ Glossary rules:
 - 20 to 60 items this user would need explained that are likely to come up: in-depth technical concepts, specific acronyms, products and companies that need context, and relevant industry news or trends from the documents.
 - Skip basics this user already knows.
 - Prefer terms from the documents and the skills below. Add closely related terms a specialist would likely say.
-- Skip everyday business words.
+- Skip everyday business words, and single everyday words that also have a general meaning (latency, memory, cost, scale), even if the documents use them in a specific way.
 - Use only facts from the documents or widely known definitions. Do not invent facts about people or companies.
 
 Skills for this meeting:

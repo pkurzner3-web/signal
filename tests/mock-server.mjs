@@ -29,7 +29,7 @@ export function start(port = 4322) {
         if (b.mode === 'concepts') return setTimeout(() => j({ fallback: false, cards: [{ term: 'CXL', full: 'Compute Express Link', short: 'Lets servers share one pool of memory', what: 'A link that lets servers share memory.', here: 'They are evaluating it to cut inference cost.', quote: 'evaluating CXL memory pooling' }] }), 200);
         if (b.mode === 'questions') {
           res.writeHead(200, { 'content-type': 'text/plain', 'x-fallback': '1' });
-          const t = '1. What would CXL pooling need to prove in a pilot? :: They named CXL pooling; probe criteria :: "evaluating CXL memory pooling" :: 5\n2. How is memory bandwidth limiting you today? :: They called bandwidth the bottleneck :: "memory bandwidth is the bottleneck" :: 4\n3. Who else weighs in on hardware choices? :: No decision maker named yet :: "across three regions" :: 3\n';
+          const t = '1. What would CXL pooling need to prove in a pilot? :: They named CXL pooling; probe criteria :: "evaluating CXL memory pooling" :: 5\n2. How is memory bandwidth limiting you today? :: They called bandwidth the bottleneck :: "memory bandwidth is the bottleneck" :: 4\n3. Who else weighs in on hardware choices? :: No decision maker named yet :: "across three regions" :: 4\n';
           let i = 0; const iv = setInterval(() => { res.write(t.slice(i, i + 20)); i += 20; if (i >= t.length) { clearInterval(iv); res.end(); } }, 40); return;
         }
         if (b.mode === 'answer') return setTimeout(() => j(/HBM/i.test(b.question) && b.excerpts.length ? { answerable: true, answer: 'Yes. Our product is built around HBM.', source: b.excerpts[0].name, support: 'product one-pager about HBM' }

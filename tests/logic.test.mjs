@@ -104,3 +104,23 @@ test('parseQuestions strips brackets the model puts around a question', () => {
   assert.equal(out[1].q, 'Who approves new vendors?');
   assert.equal(out[1].guide, true);
 });
+
+test('freshQuestions drops repeats and the other side\'s own question', () => {
+  const cands = [
+    { q: 'What metrics do you track for inference performance, like latency?', score: 5 },
+    { q: 'How do you handle PI redaction before embeddings?', score: 4 },
+    { q: 'Who else reviews your infrastructure spend?', score: 4 },
+  ];
+  const seen = ['What metrics do you track for inference performance, like latency or tokens per dollar?'];
+  const theirs = ['How do you handle PII redaction before embeddings?'];
+  assert.deepEqual([...L.freshQuestions(cands, seen, theirs).map((x) => x.q)], ['Who else reviews your infrastructure spend?']);
+  assert.equal(L.freshQuestions(cands, [], []).length, 3, 'nothing seen, nothing dropped');
+});
+
+test('chooseQuestions shows weak backups only when they clear minScore', () => {
+  const now = 100000;
+  const cands = [{ q: 'Who signs off on budget?', score: 5 }, { q: 'What tools do you use?', score: 3 }, { q: 'How do you measure success?', score: 4 }];
+  assert.deepEqual([...L.chooseQuestions([], cands, now, { minScore: 4 }).list.map((x) => x.q)], ['Who signs off on budget?', 'How do you measure success?']);
+  const weak = L.chooseQuestions([], [{ q: 'What tools do you use?', score: 2 }], now, { minScore: 4 }).list;
+  assert.equal(weak.length, 1, 'the top question always shows, even if weak');
+});

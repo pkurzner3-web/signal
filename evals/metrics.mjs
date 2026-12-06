@@ -1,4 +1,5 @@
 // Turns an exported Signal session plus gold files into metrics.
+import { readFileSync } from 'node:fs';
 import { loadLogic } from '../tests/load-logic.mjs';
 const L = loadLogic();
 
@@ -131,6 +132,38 @@ export function reliability(session) {
   };
 }
 
+// Quality over quantity, measured without a judge:
+// repeats (a question shown again later), echoes (the other side's own question handed back),
+// cards for basics the rep already knows, cards dropped for arriving late, and items per minute.
+const BASICS = (() => {
+  try {
+    const types = JSON.parse(readFileSync(new URL('../skills/index.json', import.meta.url), 'utf8')).meetingTypes;
+    return Object.fromEntries(types.map((t) => [t.id, (t.basics || []).map(normTerm)]));
+  } catch { return {}; }
+})();
+function normTerm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+const questionsIn = (text) => (String(text || '').match(/[^.?!]+\?/g) || []).map((x) => x.trim()).filter((x) => L.tokens(x).length >= 4);
+
+export function quality(session) {
+  const shown = session.questionsShown || [];
+  const repeats = shown.filter((x, i) => shown.slice(0, i).some((p) => L.similarity(p.q, x.q) > 0.7)).length;
+  const theirs = (session.transcript || []).filter((r) => r.speaker !== 'You' && r.t != null)
+    .flatMap((r) => questionsIn(r.text).map((q) => ({ q, t: r.t })));
+  const echoes = shown.filter((x) => theirs.some((h) => h.t <= x.at && L.similarity(h.q, x.q) > 0.7)).length;
+  const basics = BASICS[(session.meta && session.meta.callType) || 'sales'] || [];
+  const cards = session.cards || [];
+  const basicCards = cards.filter((c) => basics.includes(normTerm(c.term))).length;
+  const minutes = ((session.meta && session.meta.durationMs) || 0) / 60000;
+  const answers = (session.docAnswers || []).length + (session.notInDocs || []).length;
+  return {
+    q_repeat_rate: shown.length ? round(repeats / shown.length) : null,
+    q_echo_rate: shown.length ? round(echoes / shown.length) : null,
+    basic_cards: basicCards,
+    late_cards_dropped: session.lateCards == null ? null : session.lateCards,
+    items_per_min: minutes > 0 ? round((shown.length + cards.length + answers) / minutes, 2) : null,
+  };
+}
+
 export function computeMetrics(session, gold, moments, offsetMs, expect) {
   const off = offsetMs != null ? offsetMs : (session.meta && session.meta.audioOffsetMs) || 0;
   const cov = momentCoverage(session, moments, 15000, off);
@@ -152,6 +185,7 @@ export function computeMetrics(session, gold, moments, offsetMs, expect) {
       doc_question_right: dqRight && dqRight.length ? round(dqRight.filter((d) => d.right).length / dqRight.length) : null,
       doc_question_s: dq ? median(dq.map((d) => d.seconds).filter((x) => x != null)) : null,
     },
+    quality(session),
     latency(session),
     reliability(session),
     { _moments: cov.detail, _terms: tc.detail, _doc_question: dq },

@@ -176,9 +176,20 @@
     return out.filter((x) => x.q).slice(0, 3);
   }
 
+  // Drops suggestions that repeat one already shown, asked or dismissed (seen), or that hand the
+  // other side's own question back to them (theirs). The prompt asks for this too; this makes it certain.
+  function freshQuestions(candidates, seen, theirs) {
+    const old = (seen || []).filter(Boolean);
+    const asked = (theirs || []).filter(Boolean);
+    return (candidates || []).filter((c) => c && c.q
+      && !old.some((s) => similarity(s, c.q) > 0.7)
+      && !asked.some((s) => similarity(s, c.q) > 0.7));
+  }
+
   // Keeps the top question stable: replace it only when a candidate clearly beats it.
+  // Backups (everything after the top) need at least minScore, so a weak turn shows one question, not three.
   function chooseQuestions(current, candidates, nowMs, opts) {
-    const o = Object.assign({ margin: 1, maxAgeMs: 45000 }, opts || {});
+    const o = Object.assign({ margin: 1, maxAgeMs: 45000, minScore: 0 }, opts || {});
     const top = current && current[0];
     const ranked = candidates.slice().sort((a, b) => b.score - a.score);
     let keepTop = false;
@@ -193,6 +204,7 @@
     pinned.forEach((x) => next.push(x));
     for (const c of ranked) {
       if (next.length >= 3) break;
+      if (next.length && c.score < o.minScore) continue;
       if (next.some((x) => similarity(x.q, c.q) > 0.7)) continue;
       next.push(c);
     }
@@ -314,5 +326,5 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
-  root.SignalLogic = { tokens, tokensWithOffsets, wer, similarity, buildBlocks, punctuateWords, findQuote, parseQuestions, chooseQuestions, findQuestion, chunkDocs, rankChunks, percentile, backoffDelays, formatClock, jargonCandidates };
+  root.SignalLogic = { tokens, tokensWithOffsets, wer, similarity, buildBlocks, punctuateWords, findQuote, parseQuestions, freshQuestions, chooseQuestions, findQuestion, chunkDocs, rankChunks, percentile, backoffDelays, formatClock, jargonCandidates };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,6 +8,8 @@ Rules:
 - Each question must build on a specific thing said in the LAST 60 SECONDS below, and you must quote it.
 - Never assume a pain, problem, budget, timeline or decision that has not been stated. If something hasn't been confirmed, ask whether it exists first.
 - Do not repeat or rephrase anything already asked by You, already answered, already suggested, or dismissed.
+- Drop any question the LAST 60 SECONDS already answer. If they named their GPUs, don't ask which GPUs they use; ask about what they said instead.
+- Never hand the other side's own question back to them. If they asked you something, that's yours to answer, not a follow-up.
 - Prefer open-ended questions. One idea per question, under 25 words, easy to say out loud.
 - Use the framework in the skills below: aim at the most important part of it that has NOT been covered yet.
 - Never touch protected personal characteristics (age, family, religion, health, national origin).

@@ -23,8 +23,10 @@
     liveConceptGapMs: 4000,                      //   but no more often than every 4 s
     jargonGapMs: 1500,                           // a new acronym or model name (VPC, SOC2, p99) asks for a card right away, at most every 1.5 s
     jargonContextWords: 14,                      //   sending at least the last 14 words with it
+    cardMaxAgeMs: 10000,                         // drop an AI concept card that would show more than 10 s after the term was said
     visibleFeed: 4,                              // answers and concepts shown in the live feed before older ones fold away
     topMaxAgeMs: 45000,                          // the top question can be replaced after this long even without a better score
+    backupMinScore: 4,                           // "Or ask" questions need this score (1 to 5) or better; the top one always shows
     maxAiPerMinute: 14,                          // request budget to stay under Gemini free-tier limits
     answerPassages: 5,                           // document passages sent with each question the other side asks
     answerChunkChars: 700,                       //   passage size in characters
@@ -757,8 +759,9 @@
     S.callStart = 0;
     S.audioOffsetMs = 0;
     S.endedAt = 0;
-    S.shown = new Set(S.known.map(norm));
+    S.shown = startShown();
     S.cards = [];
+    S.lateCards = 0;
     S.summary = '';
     S.notes = {};
     S.notesIndex = 0;
@@ -1072,7 +1075,9 @@
     const batch = S.cQueue.splice(0);
     const t0 = batch[0].t0;
     try {
-      const known = Array.from(S.shown).concat(S.contextMode === 'hybrid' ? S.glossary.map((g) => g.term) : []).slice(-300);
+      // Basics are filtered here, not sent: a long "already explained" list made the AI skip real terms too.
+      const basics = new Set(((S.type && S.type.basics) || []).map(norm));
+      const known = Array.from(S.shown).filter((k) => !basics.has(k) || S.known.includes(k)).concat(S.contextMode === 'hybrid' ? S.glossary.map((g) => g.term) : []).slice(-300);
       const d = await ai({
         mode: 'concepts',
         contextMode: S.contextMode,
@@ -1087,6 +1092,9 @@
       for (const c of d.cards || []) {
         const k = norm(c.term);
         if (S.shown.has(k)) continue;
+        // A card that would land long after the term was said is a distraction, not help: drop it.
+        const said = batch.find((b) => norm(b.text).includes(k)) || batch[batch.length - 1];
+        if (now() - said.t0 > CONFIG.cardMaxAgeMs) { S.lateCards = (S.lateCards || 0) + 1; continue; }
         S.shown.add(k);
         addCard({ term: c.term, full: c.full || '', short: c.short, what: c.what, here: c.here, tag: c.here ? 'call' : 'general', quote: c.quote || c.term, ref: locate(c.quote || c.term) });
         recordLat('card_ai', now() - t0);
@@ -1097,6 +1105,11 @@
       S.cBusy = false;
       if (S.cQueue.length && S.running) pumpConcepts();
     }
+  }
+
+  // Terms never to explain: the ones you marked "I know this" plus the call type's basics (skills/index.json).
+  function startShown() {
+    return new Set(S.known.concat((S.type && S.type.basics) || []).map(norm));
   }
 
   function addCard(c) {
@@ -1300,6 +1313,19 @@
     return yourLines.concat(suggested, dismissed);
   }
 
+  // Questions to keep out of new suggestions: ones that left the list, were dismissed, or that the rep already asked.
+  function seenQuestions() {
+    const yours = allLines().filter((l) => isYou(l.t.src, l.b.speaker)).slice(-8).flatMap((l) => questionsIn(l.text));
+    return S.q.history.map((x) => x.q).concat(S.q.dismissed, yours);
+  }
+  // The other side's own recent questions, so a suggestion never hands one back to them.
+  function theirQuestions() {
+    return allLines().filter((l) => !isYou(l.t.src, l.b.speaker)).slice(-8).flatMap((l) => questionsIn(l.text));
+  }
+  function questionsIn(text) {
+    return (String(text || '').match(/[^.?!]+\?/g) || []).map((x) => x.trim()).filter((x) => words(x) >= 4);
+  }
+
   async function runQuestions(t0, manual) {
     if (!manual && !S.running) return;
     if (!S.finals.length && !liveTail().length) return;
@@ -1332,6 +1358,8 @@
       const dec = new TextDecoder();
       let text = '';
       let first = true;
+      const seen = seenQuestions();
+      const theirs = theirQuestions();
       if (progressive) renderQuestions([], true);
       for (;;) {
         const { value, done } = await reader.read();
@@ -1340,16 +1368,20 @@
         if (first && chunk.trim()) { recordLat('q_first', now() - start); first = false; }
         text += chunk;
         if (progressive) {
-          const parsed = L.parseQuestions(text);
+          const parsed = L.freshQuestions(L.parseQuestions(text), seen, theirs);
           if (parsed.length) renderQuestions(parsed, true);
         }
       }
       if (ctl.signal.aborted) return;
       recordLat('q_done', now() - start);
       const stamp = Date.now();
-      const candidates = L.parseQuestions(text).map((c) => Object.assign(c, { id: ++S.q.seq, ref: locate(c.quote), shownAt: stamp }));
       const prev = S.q.current;
-      const { list, topChanged } = L.chooseQuestions(prev, candidates, stamp, { maxAgeMs: CONFIG.topMaxAgeMs });
+      // A question already on screen that comes back keeps its place (and its pin), instead of counting as new.
+      const candidates = L.freshQuestions(L.parseQuestions(text), seen, theirs).map((c) => {
+        const same = prev.find((p) => L.similarity(p.q, c.q) > 0.8);
+        return same ? Object.assign(same, { score: Math.max(same.score || 0, c.score) }) : Object.assign(c, { id: ++S.q.seq, ref: locate(c.quote), shownAt: stamp });
+      });
+      const { list, topChanged } = L.chooseQuestions(prev, candidates, stamp, { maxAgeMs: CONFIG.topMaxAgeMs, minScore: CONFIG.backupMinScore });
       // A re-suggested question (same wording, new object) keeps its first-seen time, so it isn't marked New again.
       list.forEach((x) => {
         const seen = prev.concat(S.q.history).find((p) => p !== x && L.similarity(p.q, x.q) > 0.8);
@@ -1742,6 +1774,7 @@
       transcript,
       partials,
       questionsShown: S.q.shown,
+      lateCards: S.lateCards || 0,
       topQuestionChanges: S.q.changes,
       questionsCurrent: S.q.current.map((x) => ({ q: x.q, why: x.why, quote: x.quote, score: x.score, pinned: Boolean(x.pinned) })),
       notInDocs: S.answers.list.filter((a) => a.gap).reverse().map((a) => ({ question: a.question, say: a.answer, followUp: a.followUp, at: a.at, ms: a.ms, dismissed: Boolean(a.dismissed) })),
@@ -1814,7 +1847,7 @@
     S.glossary = d.glossary || [];
     setChecklist(d.checklist || [], S.followUps);
     S.chunks = null;
-    S.shown = new Set(S.known.map(norm));
+    S.shown = startShown();
     buildMatchers();
   }
 

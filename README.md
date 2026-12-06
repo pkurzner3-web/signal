@@ -24,10 +24,10 @@ Live meeting copilot for the LTV final project. Signal transcribes a call with s
      - **Answer**: when the other side asks a question your uploaded documents answer ("Does it work with vLLM?"), a short answer you can say and the file it came from. It stays here until you reply (or 45 seconds), then moves down to the live feed. Works as soon as documents are added; Prepare is not required.
      - **Not in docs**: when they ask something you'd be expected to answer (your product, pricing, support) and the documents don't cover it, a line to hold the point without guessing ("Let me confirm AMD MI300 support and get back to you today."). It goes into the Recap's Open questions unless you answer it in the call. Small talk and questions about their own situation get nothing.
      - **Ask**: otherwise, the best follow-up question, with a short reason tied to what was said. Click it to see the words it builds on.
-     - Under it, **Or ask** (or **Then ask** while an answer is pinned) lists the other questions, one line each; hover for the reason, **Pin** or **Dismiss**. The top question only changes when a clearly better one comes along. When you ask a suggested question, it moves to **Earlier questions** marked Asked.
+     - Under it, **Or ask** (or **Then ask** while an answer is pinned) lists up to two more questions, only when they're strong (the AI rates them 4 or 5 out of 5), one line each; hover for the reason, **Pin** or **Dismiss**. The top question only changes when a clearly better one comes along. A question that was already suggested, that you already asked, or that repeats the other side's own question back to them is never shown again. When you ask a suggested question, it moves to **Earlier questions** marked Asked.
    - **Live feed** (under Next move, newest first), with a tag on each item:
      - **Answer**: answers that have left the Next move cell.
-     - **Concept**: the term (acronyms spelled out), a bold one-line meaning in plain English, and **Here:** what it means in this call. The arrow opens more detail, where it came from (**From call**, **From docs** or **General**) and **I know this** to stop seeing it. Terms from your documents' term map show the moment they're said. Acronyms and model names (VPC, SOC2, INT8) get a card in about 2 seconds; other terms come after a few more words or when the speaker pauses.
+     - **Concept**: the term (acronyms spelled out), a bold one-line meaning in plain English, and **Here:** what it means in this call. The arrow opens more detail, where it came from (**From call**, **From docs** or **General**) and **I know this** to stop seeing it. Terms from your documents' term map show the moment they're said. Acronyms and model names (VPC, SOC2, INT8) get a card in about 2 seconds; other terms come after a few more words or when the speaker pauses. A card that would show more than 10 seconds after the term is dropped. Basics the rep already knows (latency, inference, GPU, hallucination) never get a card; the list is `basics` in `skills/index.json`.
      - Click an item's question or term to see where it came up. Older items fold into **Earlier**.
    - **New dot**: anything that arrived in the last 10 seconds has a small dot beside it, so you can see what changed since you last looked.
    - **Questions to ask**: the questions from your uploaded guide or checklist, ticked off as you ask them.
@@ -83,7 +83,7 @@ Each shows p50 / p95 (typical and worst-case), plus request, retry, rate-limit, 
   - `recap.txt`: the post-call recap (summary, notes and open questions)
   - `coverage.txt`: decides which questions to ask or suggested questions you've asked
   - `answer.txt`: answers the other side's questions from your documents
-- **Call types and skills**: `skills/index.json` lists each call type (label, what the other side is called, document tags, note categories and skills). To add a skill, add a file to `skills/` and list it under a call type with `"on": true` or `false`. Skill format:
+- **Call types and skills**: `skills/index.json` lists each call type (label, what the other side is called, document tags, note categories, skills, and `basics`: terms the rep already knows, which never get a concept card). To add a skill, add a file to `skills/` and list it under a call type with `"on": true` or `false`. Skill format:
 
 ```
 ---

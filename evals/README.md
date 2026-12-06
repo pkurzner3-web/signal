@@ -14,6 +14,11 @@ Repeatable tests that play scripted calls through the real app and score the res
 | `term_cards_found`, `term_card_median_s` | For fixtures with `"term"` moments (Kira's scripts): share of the script's technical terms that got a concept card within 30 s, and seconds from the word being spoken to its card | Higher, lower |
 | `doc_question_right`, `doc_question_s` | For fixtures with a `"doc_question"` moment: did Signal reply the way `meta.json` `expect.doc_question` says (`answer` from the docs, or `not_in_docs`), and how fast | Higher, lower |
 | `churn_per_min` | How often the top question changed | Lower |
+| `q_repeat_rate` | Share of shown questions that repeat one shown earlier in the call | Lower |
+| `q_echo_rate` | Share of shown questions that hand the other side's own question back to them | Lower |
+| `basic_cards` | Concept cards for terms on the call type's basics list (`skills/index.json`), which the rep already knows | Lower |
+| `late_cards_dropped` | AI concept cards dropped because they'd have shown more than 10 s after the term was said | Lower |
+| `items_per_min` | Questions, cards and answers shown per minute. Lower with the same coverage means less to read for the same help | Lower |
 | `question_quality_mean`, `question_quality_pct4` | Judge score 1 to 5 (grounded, non-presumptive, not redundant, advances discovery) and share scoring 4 or more | Higher |
 | `card_precision` | Share of concept cards the judge says were worth showing | Higher |
 | `*_p50_ms`, `*_p95_ms` | Latency per stage: words on screen, final text, cards, questions start and done | Lower |
